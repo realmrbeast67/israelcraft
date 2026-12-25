@@ -322,25 +322,34 @@
             <button id="btn-save" class="bg-emerald-600 hover:bg-emerald-700 border-2 border-emerald-900 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-md active:scale-95 transition">
                 Сохранить
             </button>
-            <button id="btn-gold" class="bg-gradient-to-b from-yellow-300 to-amber-500 hover:from-yellow-200 hover:to-amber-400 border-2 border-yellow-700 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-xl shadow-md active:scale-95 transition flex items-center gap-1">
-                <span>🪙</span>
-                <span>ГОЛДА</span>
-            </button>
-            <button id="btn-koch" class="bg-gradient-to-b from-orange-300 to-amber-600 hover:from-orange-200 hover:to-amber-500 border-2 border-orange-900 text-amber-950 font-extrabold text-xs px-3 py-2 rounded-xl shadow-md active:scale-95 transition flex items-center gap-1">
-                <span>♨️</span>
-                <span>КОЧ</span>
+            <button id="btn-inventory" class="bg-amber-400 hover:bg-amber-300 border-2 border-amber-700 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-xl shadow-md active:scale-95 transition">
+                Инвентарь (E)
             </button>
             <button id="btn-feed" class="hidden bg-gradient-to-b from-amber-700 to-yellow-900 hover:from-amber-600 hover:to-yellow-800 border-2 border-amber-950 text-amber-100 font-extrabold text-xs px-3 py-2 rounded-xl shadow-md active:scale-95 transition items-center gap-1">
                 <span>🪵</span>
                 <span>Накормить палкой</span>
             </button>
-            <button id="btn-strike" class="bg-red-600 hover:bg-red-700 border-2 border-red-900 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-md active:scale-95 transition flex items-center gap-1">
-                <span>🚀</span>
-                <span>Ракетный удар</span>
-            </button>
             <button id="btn-lock" class="hidden sm:inline-block bg-[#0038b8] hover:bg-blue-800 text-white font-bold text-xs px-3 py-2 rounded-xl shadow-md active:scale-95 transition">
                 Захват мыши
             </button>
+        </div>
+    </div>
+
+    <!-- Модальное окно инвентаря -->
+    <div id="inventory-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div class="w-full max-w-xl bg-white/95 border-4 border-[#0038b8] rounded-3xl p-4 sm:p-5 shadow-2xl flex flex-col gap-3 max-h-[88vh]">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-lg sm:text-xl font-black text-[#0038b8]">Инвентарь блоков</h2>
+                    <p class="text-xs text-slate-600 font-semibold">Нажмите на блок, чтобы выбрать его в активный слот хотбара</p>
+                </div>
+                <button id="btn-close-inventory" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-extrabold text-xs px-3 py-2 rounded-xl active:scale-95 transition">
+                    Закрыть
+                </button>
+            </div>
+            <div id="inventory-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 overflow-y-auto pr-1">
+                <!-- Заполняется через JS -->
+            </div>
         </div>
     </div>
 
@@ -383,31 +392,31 @@
             { id: 'flag', name: 'Бело-синий блок', color: '#0038b8', border: '#ffffff', isFlag: true },
             { id: 'water', name: 'Вода оазиса', color: '#2ea8e6', border: '#1a7ab0', transparent: true },
             { id: 'wood', name: 'Ствол пальмы', color: '#7a5230', border: '#54361d' },
-            { id: 'leaf', name: 'Листва пальмы', color: '#389e3e', border: '#257029' }
+            { id: 'leaf', name: 'Листва пальмы', color: '#389e3e', border: '#257029' },
+            { id: 'basalt', name: 'Базальт', color: '#475569', border: '#1e293b' },
+            { id: 'marble', name: 'Мрамор', color: '#f8fafc', border: '#cbd5e1' },
+            { id: 'olive', name: 'Оливковый камень', color: '#65a30d', border: '#3f6212' },
+            { id: 'terracotta', name: 'Терракота', color: '#c2410c', border: '#7c2d12' },
+            { id: 'glass', name: 'Стекло', color: '#bae6fd', border: '#7dd3fc', transparent: true },
+            { id: 'koch_block', name: 'Блок КОЧ', color: '#ea580c', border: '#fed7aa', special: 'koch', badge: '♨️' },
+            { id: 'gold_block', name: 'Блок ГОЛДА', color: '#facc15', border: '#fef08a', special: 'gold', badge: '🪙' },
+            { id: 'strike_block', name: 'Блок Ракетный удар', color: '#dc2626', border: '#fecaca', special: 'strike', badge: '🚀' }
         ];
         const materials = {};
-        let selectedType = 'jerusalem';
-
-        // Физика и управление
-        const keys = {};
-        let isLocked = false;
-        const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-        let yaw = Math.PI / 4;
-        let pitch = -0.25;
-        let prevTime = performance.now();
-        let rollHighlightMesh;
-        let velocity = new THREE.Vector3();
-        let joyX = 0, joyY = 0;
-        let cloudsGroup;
-        const activeRockets = [];
-        const debrisParticles = [];
-        const fallingGold = [];
-        let goldSpawnTimer = 0;
-        let goldRainRemaining = 0;
-        let goldBannerTimeout = null;
-        let kochTimer = 0;
-        let kochSteamTimer = 0;
-        let kochBannerTimeout = null;
+        let hotbarSlots = [
+            'jerusalem',
+            'sand',
+            'gold',
+            'flag',
+            'water',
+            'wood',
+            'koch_block',
+            'gold_block',
+            'strike_block'
+        ];
+        let selectedHotbarIndex = 0;
+        let selectedType = hotbarSlots[0];
+        let isInventoryOpen = false;
         const steamParticles = [];
         let kochBoyGroup = null;
         let kochBoyRightArm = null;
@@ -422,6 +431,28 @@
         let currentWorldId = null;
         let isMenuOpen = true;
         let hasActiveWorld = false;
+
+        // Состояние управления, камеры и спецэффектов
+        const keys = {};
+        const velocity = new THREE.Vector3();
+        let yaw = 0.75;
+        let pitch = -0.25;
+        let prevTime = performance.now();
+        let isLocked = false;
+        const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+        let joyX = 0;
+        let joyY = 0;
+        let cloudsGroup = null;
+        let rollHighlightMesh = null;
+        const activeRockets = [];
+        const debrisParticles = [];
+        let goldRainRemaining = 0;
+        let goldSpawnTimer = 0;
+        const fallingGold = [];
+        let goldBannerTimeout = null;
+        let kochTimer = 0;
+        let kochSteamTimer = 0;
+        let kochBannerTimeout = null;
 
         // Показать уведомление
         function showToast(msg) {
@@ -488,27 +519,98 @@
         function buildHotbar() {
             const bar = document.getElementById('hotbar');
             bar.innerHTML = '';
-            BLOCK_TYPES.forEach((t, idx) => {
+            hotbarSlots.forEach((id, idx) => {
+                const t = BLOCK_TYPES.find(b => b.id === id) || BLOCK_TYPES[0];
                 const btn = document.createElement('button');
-                btn.className = `slot w-11 h-11 rounded-xl border-2 border-slate-300 shadow-sm flex items-center justify-center relative transition ${t.id === selectedType ? 'active' : ''}`;
+                btn.className = `slot w-11 h-11 rounded-xl border-2 border-slate-300 shadow-sm flex items-center justify-center relative transition ${idx === selectedHotbarIndex ? 'active' : ''}`;
                 btn.style.backgroundColor = t.isFlag ? '#ffffff' : t.color;
                 btn.title = `${t.name} (${idx + 1})`;
                 btn.innerHTML = `<span class="absolute top-0.5 left-1 text-[10px] font-bold text-slate-800/80">${idx + 1}</span>`;
                 if (t.isFlag) {
                     btn.innerHTML += `<div class="w-6 h-1 bg-[#0038b8] rounded-full"></div>`;
                 }
-                btn.addEventListener('click', () => selectBlock(t.id));
+                if (t.badge) {
+                    btn.innerHTML += `<span class="text-sm drop-shadow">${t.badge}</span>`;
+                }
+                btn.addEventListener('click', () => selectHotbarSlot(idx));
                 bar.appendChild(btn);
             });
         }
 
-        function selectBlock(id) {
-            selectedType = id;
-            const t = BLOCK_TYPES.find(b => b.id === id);
-            document.querySelectorAll('#hotbar .slot').forEach((el, idx) => {
-                el.classList.toggle('active', BLOCK_TYPES[idx].id === id);
+        function selectHotbarSlot(idx) {
+            if (idx < 0 || idx >= hotbarSlots.length) return;
+            selectedHotbarIndex = idx;
+            selectedType = hotbarSlots[idx];
+            const t = BLOCK_TYPES.find(b => b.id === selectedType);
+            document.querySelectorAll('#hotbar .slot').forEach((el, i) => {
+                el.classList.toggle('active', i === idx);
             });
             if (t) showToast(t.name);
+        }
+
+        function selectBlock(id) {
+            const existingIdx = hotbarSlots.indexOf(id);
+            if (existingIdx !== -1) {
+                selectHotbarSlot(existingIdx);
+            } else {
+                hotbarSlots[selectedHotbarIndex] = id;
+                buildHotbar();
+                selectHotbarSlot(selectedHotbarIndex);
+            }
+        }
+
+        function renderInventory() {
+            const grid = document.getElementById('inventory-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            BLOCK_TYPES.forEach((t) => {
+                const isSelected = t.id === selectedType;
+                const card = document.createElement('button');
+                card.className = `flex flex-col items-center gap-1.5 p-2.5 rounded-2xl border-2 text-center transition active:scale-95 ${
+                    isSelected ? 'border-[#0038b8] bg-blue-50 shadow-md' : 'border-slate-200 bg-white hover:border-slate-400'
+                }`;
+                const swatch = document.createElement('div');
+                swatch.className = 'w-11 h-11 rounded-xl border-2 flex items-center justify-center shadow-inner';
+                swatch.style.backgroundColor = t.isFlag ? '#ffffff' : t.color;
+                swatch.style.borderColor = t.border;
+                if (t.isFlag) {
+                    swatch.innerHTML = '<div class="w-6 h-1.5 bg-[#0038b8] rounded-full"></div>';
+                } else if (t.badge) {
+                    swatch.innerHTML = `<span class="text-lg">${t.badge}</span>`;
+                }
+
+                const label = document.createElement('span');
+                label.className = 'text-[11px] font-extrabold text-slate-800 leading-tight';
+                label.textContent = t.name;
+
+                card.appendChild(swatch);
+                card.appendChild(label);
+                card.addEventListener('click', () => {
+                    selectBlock(t.id);
+                    closeInventory();
+                });
+                grid.appendChild(card);
+            });
+        }
+
+        function openInventory() {
+            if (isMenuOpen) return;
+            if (document.pointerLockElement) {
+                document.exitPointerLock?.();
+            }
+            isInventoryOpen = true;
+            renderInventory();
+            const modal = document.getElementById('inventory-modal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeInventory() {
+            isInventoryOpen = false;
+            const modal = document.getElementById('inventory-modal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
         }
 
         // Работа с блоками
@@ -540,11 +642,11 @@
         }
 
         // Создание ракеты и запуск в цель
-        function launchRocketStrike() {
+        function launchRocketStrike(customTarget) {
             const hit = getTargetIntersection();
-            const targetPos = hit
-                ? hit.object.position.clone()
-                : new THREE.Vector3(0, 0, 0);
+            const targetPos = customTarget
+                ? customTarget.clone()
+                : (hit ? hit.object.position.clone() : new THREE.Vector3(0, 0, 0));
 
             const startPos = targetPos.clone().add(new THREE.Vector3(14, 34, 10));
             const rocketGroup = new THREE.Group();
@@ -1094,8 +1196,25 @@
         function placeBlock() {
             const hit = getTargetIntersection();
             if (!hit) return;
+
+            const clickedTypeId = hit.object.userData?.typeId;
+            const clickedMeta = BLOCK_TYPES.find(b => b.id === clickedTypeId);
+            if (clickedMeta?.special === 'koch') {
+                triggerKochMode();
+                return;
+            }
+            if (clickedMeta?.special === 'gold') {
+                triggerGoldRain();
+                return;
+            }
+            if (clickedMeta?.special === 'strike') {
+                launchRocketStrike(hit.object.position.clone());
+                return;
+            }
+
             const pos = hit.object.position.clone().add(hit.face.normal);
-            addBlock(pos.x, pos.y, pos.z, selectedType);
+            const rx = Math.round(pos.x), ry = Math.round(pos.y), rz = Math.round(pos.z);
+            addBlock(rx, ry, rz, selectedType);
         }
 
         function breakBlock() {
@@ -1202,6 +1321,11 @@
             // Главное меню и управление мирами
             document.getElementById('btn-menu').addEventListener('click', openMainMenu);
             document.getElementById('btn-save').addEventListener('click', saveCurrentWorld);
+            document.getElementById('btn-inventory').addEventListener('click', openInventory);
+            document.getElementById('btn-close-inventory').addEventListener('click', closeInventory);
+            document.getElementById('inventory-modal').addEventListener('click', (e) => {
+                if (e.target.id === 'inventory-modal') closeInventory();
+            });
             document.getElementById('btn-create-world').addEventListener('click', () => {
                 const input = document.getElementById('new-world-name');
                 createNewWorld(input ? input.value : '');
@@ -1216,19 +1340,26 @@
             // Клавиатура
             window.addEventListener('keydown', (e) => {
                 if (isMenuOpen) return;
+                if (e.code === 'KeyE') {
+                    e.preventDefault();
+                    if (isInventoryOpen) closeInventory();
+                    else openInventory();
+                    return;
+                }
+                if (isInventoryOpen) return;
                 keys[e.code] = true;
                 if (e.code.startsWith('Digit')) {
                     const idx = parseInt(e.code.replace('Digit', ''), 10) - 1;
-                    if (idx >= 0 && idx < BLOCK_TYPES.length) selectBlock(BLOCK_TYPES[idx].id);
+                    if (idx >= 0 && idx < hotbarSlots.length) selectHotbarSlot(idx);
                 }
             });
             window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
             // Колёсико мыши для выбора блока
             window.addEventListener('wheel', (e) => {
-                const cur = BLOCK_TYPES.findIndex(b => b.id === selectedType);
-                const next = (cur + (e.deltaY > 0 ? 1 : -1) + BLOCK_TYPES.length) % BLOCK_TYPES.length;
-                selectBlock(BLOCK_TYPES[next].id);
+                if (isMenuOpen || isInventoryOpen) return;
+                const next = (selectedHotbarIndex + (e.deltaY > 0 ? 1 : -1) + hotbarSlots.length) % hotbarSlots.length;
+                selectHotbarSlot(next);
             }, { passive: true });
 
             // Pointer Lock (ПК)
@@ -1252,20 +1383,11 @@
 
             // Клики мыши (ЛКМ ставить, ПКМ ломать)
             renderer.domElement.addEventListener('mousedown', (e) => {
-                if (isMenuOpen) return;
+                if (isMenuOpen || isInventoryOpen) return;
                 if (e.button === 0) placeBlock();
                 if (e.button === 2) breakBlock();
             });
             window.addEventListener('contextmenu', (e) => e.preventDefault());
-
-            // Кнопка ракетного удара
-            document.getElementById('btn-strike').addEventListener('click', launchRocketStrike);
-
-            // Кнопка золотого дождя "ГОЛДА"
-            document.getElementById('btn-gold').addEventListener('click', triggerGoldRain);
-
-            // Кнопка "КОЧ"
-            document.getElementById('btn-koch').addEventListener('click', triggerKochMode);
 
             // Кнопка "Накормить палкой"
             document.getElementById('btn-feed').addEventListener('click', feedBoyWithStick);
@@ -1391,7 +1513,7 @@
             const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
             const targetVel = new THREE.Vector3(0, 0, 0);
 
-            if (!isMenuOpen) {
+            if (!isMenuOpen && !isInventoryOpen) {
                 if (keys['KeyW'] || keys['ArrowUp']) targetVel.add(forward);
                 if (keys['KeyS'] || keys['ArrowDown']) targetVel.sub(forward);
                 if (keys['KeyD'] || keys['ArrowRight']) targetVel.add(right);
