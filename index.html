@@ -1759,7 +1759,7 @@
             prevTime = time;
 
             const isCrouching = !!(keys['ShiftLeft'] || keys['ShiftRight'] || mobileCrouchHeld);
-            const maxSpeed = isCrouching ? 3.0 : 9.5;
+            const maxSpeed = isCrouching ? 2.5 : 6.2;
             const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
             const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
             const targetVel = new THREE.Vector3(0, 0, 0);
