@@ -26,12 +26,36 @@
             width: 100%;
             height: 100%;
             z-index: 1;
+            overflow: hidden;
         }
         canvas {
             display: block;
             width: 100%;
             height: 100%;
         }
+        @keyframes bossWalkShake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-2px, 1px); }
+            50% { transform: translate(2px, -1px); }
+            75% { transform: translate(-1px, -2px); }
+        }
+        #canvas-container canvas.boss-walk-shake {
+            animation: bossWalkShake 0.3s linear infinite;
+        }
+        #purple-vision {
+            position: fixed; inset: 0; z-index: 18; pointer-events: none;
+            opacity: 0; background: radial-gradient(ellipse at center, rgba(133, 35, 210, .42), rgba(55, 0, 105, .88));
+            transition: opacity .25s ease;
+        }
+        #purple-vision.active { opacity: 1; }
+        #selected-block-name {
+            position: fixed; left: 50%; bottom: 5.4rem; transform: translateX(-50%);
+            z-index: 21; pointer-events: none; padding: .35rem .8rem;
+            border-radius: .7rem; background: rgba(15,23,42,.78); color: white;
+            font-size: .75rem; font-weight: 800; text-align: center; white-space: nowrap;
+            text-shadow: 0 1px 2px #000;
+        }
+        @media (max-width: 640px) { #selected-block-name { bottom: 4.5rem; font-size: .68rem; } }
         #crosshair {
             position: fixed;
             top: 50%;
@@ -94,7 +118,6 @@
             display: flex;
             animation: kochBannerAnim 3.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        /* Виртуальный джойстик для мобильных устройств */
         #joystick-zone {
             position: relative;
             width: 110px;
@@ -123,7 +146,6 @@
             transform: scale(1.12);
             box-shadow: 0 0 12px rgba(0, 56, 184, 0.6);
         }
-        /* Адаптация под горизонтальное положение (landscape) на мобильных */
         @media (max-height: 520px) and (orientation: landscape) {
             #top-bar {
                 top: 0.35rem;
@@ -139,8 +161,10 @@
             #logo-box p {
                 display: none;
             }
-            #hotbar {
+            #bottom-hud {
                 bottom: 0.4rem;
+            }
+            #hotbar {
                 padding: 0.25rem 0.4rem;
                 gap: 0.35rem;
             }
@@ -168,7 +192,6 @@
                 font-size: 0.7rem !important;
             }
         }
-        /* Адаптация под узкие экраны смартфонов (portrait) */
         @media (max-width: 640px) {
             #top-bar {
                 top: 0.4rem;
@@ -195,9 +218,12 @@
                 padding: 0.35rem 0.55rem;
                 font-size: 0.65rem;
             }
-            #hotbar {
+            #bottom-hud {
                 bottom: 0.5rem;
-                max-width: calc(100vw - 1rem);
+                max-width: calc(100vw - 0.75rem);
+                gap: 0.35rem;
+            }
+            #hotbar {
                 overflow-x: auto;
                 scrollbar-width: none;
                 padding: 0.3rem;
@@ -249,7 +275,6 @@
                 </div>
             </div>
 
-            <!-- Создание нового мира -->
             <div class="flex gap-2">
                 <input id="new-world-name" type="text" maxlength="28" placeholder="Название нового мира..." class="flex-1 min-w-0 px-3 py-2.5 rounded-xl border-2 border-[#0038b8]/40 focus:border-[#0038b8] outline-none text-sm font-semibold text-slate-800 bg-white"/>
                 <button id="btn-create-world" class="bg-[#0038b8] hover:bg-blue-800 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-md active:scale-95 transition shrink-0">
@@ -257,14 +282,12 @@
                 </button>
             </div>
 
-            <!-- Список сохранённых миров -->
             <div class="flex flex-col gap-1.5 min-h-0 flex-1">
                 <div class="flex items-center justify-between px-1">
                     <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Мои миры</span>
                     <span id="worlds-count" class="text-xs font-bold text-[#0038b8]">0</span>
                 </div>
                 <div id="worlds-list" class="flex flex-col gap-2 overflow-y-auto pr-1 max-h-56 sm:max-h-64">
-                    <!-- Заполняется через JS -->
                 </div>
             </div>
 
@@ -277,10 +300,29 @@
     <!-- Прицел -->
     <div id="crosshair"></div>
 
-    <!-- Уведомления (вместо alert) -->
-    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2"></div>
+    <!-- Уведомления -->
+    <div id="toast-container" class="hidden"></div>
 
-    <!-- Баннер "ГОЛДА" на весь экран -->
+    <div id="purple-vision"></div>
+    <div id="selected-block-name" class="hidden"></div>
+
+    <!-- Чат слева -->
+    <div id="chat-box" class="fixed left-3 top-36 sm:top-24 z-30 flex flex-col gap-1.5 pointer-events-none" style="width:min(72vw,300px);"></div>
+
+    <!-- Здоровье босса -->
+    <div id="boss-bar" class="fixed top-28 sm:top-20 left-1/2 -translate-x-1/2 z-30 hidden" style="width:min(92vw,460px);">
+        <div class="bg-black/60 backdrop-blur-md border-2 border-rose-400/80 rounded-2xl px-4 py-2 shadow-2xl">
+            <div class="flex items-center justify-between text-white font-black text-xs mb-1">
+                <span>ДИКТАТОР</span>
+                <span id="boss-hp-text">40 / 40</span>
+            </div>
+            <div class="w-full h-3 bg-slate-900/80 rounded-full overflow-hidden border border-rose-300/40">
+                <div id="boss-hp-fill" class="h-full bg-gradient-to-r from-rose-500 via-red-500 to-orange-400 transition-all duration-200" style="width:100%"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Баннер "ГОЛДА" -->
     <div id="gold-banner" class="fixed inset-0 z-40 hidden items-center justify-center pointer-events-none select-none">
         <div class="px-8 py-4 rounded-3xl bg-black/25 backdrop-blur-[2px] border-4 border-yellow-200/80 shadow-[0_0_80px_rgba(255,215,0,0.95)]">
             <span class="block text-[20vw] sm:text-[15vw] md:text-[130px] font-black tracking-widest leading-none text-transparent bg-clip-text bg-gradient-to-b from-yellow-100 via-amber-400 to-yellow-700 drop-shadow-[0_10px_25px_rgba(0,0,0,0.75)]">
@@ -289,7 +331,7 @@
         </div>
     </div>
 
-    <!-- Баннер "КОЧ" на весь экран -->
+    <!-- Баннер "КОЧ" -->
     <div id="koch-banner" class="fixed inset-0 z-40 hidden items-center justify-center pointer-events-none select-none">
         <div class="px-10 py-5 rounded-3xl bg-amber-950/35 backdrop-blur-[2px] border-4 border-orange-200/85 shadow-[0_0_90px_rgba(255,138,61,0.9)]">
             <span class="block text-[22vw] sm:text-[16vw] md:text-[140px] font-black tracking-widest leading-none text-transparent bg-clip-text bg-gradient-to-b from-orange-100 via-amber-300 to-orange-600 drop-shadow-[0_10px_25px_rgba(67,20,7,0.85)]">
@@ -298,10 +340,9 @@
         </div>
     </div>
 
-    <!-- Верхняя панель с логотипом и действиями -->
+    <!-- Верхняя панель -->
     <div id="top-bar" class="fixed top-3 left-3 right-3 flex flex-wrap justify-between items-start gap-2 z-20 pointer-events-none">
         <div id="logo-box" class="bg-white/85 backdrop-blur-md border-2 border-[#0038b8] rounded-xl px-4 py-2 shadow-lg pointer-events-auto flex items-center gap-3">
-            <!-- Флаг (SVG) -->
             <svg width="30" height="20" viewBox="0 0 30 20" class="rounded-sm shadow-sm shrink-0">
                 <rect width="30" height="20" fill="#ffffff"/>
                 <rect y="2" width="30" height="3" fill="#0038b8"/>
@@ -349,28 +390,35 @@
                 </button>
             </div>
             <div id="inventory-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5 overflow-y-auto pr-1">
-                <!-- Заполняется через JS -->
             </div>
         </div>
     </div>
 
-    <!-- Мобильное управление (показывается только на тач-устройствах) -->
+    <!-- Мобильное управление -->
     <div id="mobile-controls" class="fixed bottom-24 left-4 right-4 hidden justify-between items-end z-20 pointer-events-none">
-        <!-- Виртуальный джойстик -->
         <div id="joystick-zone" class="pointer-events-auto">
             <div id="joystick-knob"></div>
         </div>
-        <!-- Прыжок и подсказка -->
         <div class="flex flex-col items-end gap-2 pointer-events-auto">
+            <button id="mobile-throw" class="hidden w-16 h-12 rounded-xl bg-pink-500 border-2 border-white text-white font-black text-[10px] shadow-lg active:scale-90 select-none items-center justify-center">🔨 БРОС</button>
             <button id="mobile-crouch" class="w-16 h-12 rounded-xl bg-slate-900/85 border-2 border-white text-white font-black text-xs shadow-lg select-none">SHIFT</button>
             <button id="mobile-jump" class="w-16 h-16 rounded-full bg-white/90 border-4 border-[#0038b8] text-[#0038b8] font-black shadow-lg active:scale-90 select-none">↑</button>
             <div class="pointer-events-none opacity-80 text-xs font-bold text-white drop-shadow-md text-right">Касание — поставить<br>Удержание — ломать</div>
         </div>
     </div>
 
-    <!-- Хотбар (панель выбора блоков) -->
-    <div id="hotbar" class="fixed bottom-4 left-1/2 -translate-x-1/2 flex gap-2 bg-white/80 backdrop-blur-md p-2 rounded-2xl border-2 border-[#0038b8]/60 shadow-xl z-20">
-        <!-- Заполняется через JS -->
+    <!-- Нижняя панель: счётчик сахара, хотбар, счётчик молотков -->
+    <div id="bottom-hud" class="fixed bottom-4 left-1/2 -translate-x-1/2 flex items-end gap-2 sm:gap-3 z-20 pointer-events-none max-w-[calc(100vw-1rem)]">
+        <div id="sugar-counter" class="hidden bg-white/90 backdrop-blur-md border-2 border-amber-500/70 rounded-xl px-3 py-2 shadow-lg text-xs font-extrabold text-slate-800 items-center gap-1 whitespace-nowrap">
+            <span>🍬 Сахар:</span>
+            <span id="sugar-count-text">0/0</span>
+        </div>
+        <div id="hotbar" class="flex gap-2 bg-white/80 backdrop-blur-md p-2 rounded-2xl border-2 border-[#0038b8]/60 shadow-xl pointer-events-auto">
+        </div>
+        <div id="hammer-counter" class="hidden bg-white/90 backdrop-blur-md border-2 border-pink-500/70 rounded-xl px-3 py-2 shadow-lg text-xs font-extrabold text-slate-800 items-center gap-1 whitespace-nowrap">
+            <span>🔨 Молотки:</span>
+            <span id="hammer-count-text">0</span>
+        </div>
     </div>
 
     <script>
@@ -380,7 +428,6 @@
         const blockMap = new Map();
         const blockGeo = new THREE.BoxGeometry(1, 1, 1);
 
-        // Типы блоков
         const BLOCK_TYPES = [
             { id: 'jerusalem', name: 'Иерусалимский камень', color: '#e6d5b8', border: '#c4af89' },
             { id: 'sand', name: 'Песок Негева', color: '#f0cf85', border: '#d4b05e' },
@@ -429,6 +476,38 @@
         let isMenuOpen = true;
         let hasActiveWorld = false;
 
+        // --- Квест, босс, молотки, музыка ---
+        let questState = 'none'; // none | collect | deliver | boss | done
+        const sugarItems = [];
+        let sugarTotal = 0;
+        let sugarCollected = 0;
+        const mapHammers = [];
+        const thrownHammers = [];
+        const bossHammers = [];
+        const bossShockwaves = [];
+        let hammersHeld = 0;
+        const boss = {
+            active: false,
+            dead: false,
+            group: null,
+            hp: 40,
+            maxHp: 40,
+            state: 'idle',
+            timer: 0,
+            attackCooldown: 0,
+            rocketTimer: 15,
+            hammerSpawnTimer: 0,
+            hitFlash: 0,
+            walkTime: 0,
+            groundTimer: 0,
+            carveTimer: 0,
+            chargeDir: new THREE.Vector3(),
+            userData: null
+        };
+        let bossWalkShakeOn = false;
+        let musicState = { ctx: null, master: null, mode: 'none', step: 0, nextTime: 0, timerId: null, playing: false };
+        let noiseBuffer = null;
+
         // Состояние управления, камеры и спецэффектов
         const keys = {};
         const velocity = new THREE.Vector3();
@@ -464,10 +543,820 @@
         let kochTimer = 0;
         let kochSteamTimer = 0;
         let kochBannerTimeout = null;
+        let sugarTripTimer = 0;
+        let sugarTripDuration = 5;
+        let sugarFallStartY = 0;
+        let sugarFallStartRoll = 0;
 
-        // Показать уведомление
+        // --- Уведомления и чат ---
+        let lastToastMsg = '';
+        let lastToastAt = 0;
         function showToast(msg) {
-            return;
+            return; // Всплывающие уведомления отключены.
+            const now = performance.now();
+            if (msg === lastToastMsg && now - lastToastAt < 800) return;
+            lastToastMsg = msg;
+            lastToastAt = now;
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const el = document.createElement('div');
+            el.className = 'toast-msg px-4 py-2 rounded-xl bg-slate-900/85 text-white text-xs font-bold shadow-lg border border-white/20';
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 2600);
+        }
+
+        function chatLog(text, tone = 'slate') {
+            const allowed = /Задание КОЧа:|Задание выполнено|Весь сахар собран|БИТВА С БОССОМ ДИКТАТОРОМ|БОСС ПОВЕРЖЕН/.test(text);
+            if (!allowed) return;
+            const box = document.getElementById('chat-box');
+            if (!box) return;
+            const colors = {
+                blue: 'bg-blue-600/85 border-blue-300',
+                amber: 'bg-amber-600/85 border-amber-200',
+                red: 'bg-rose-700/85 border-rose-300',
+                slate: 'bg-slate-900/75 border-slate-400',
+                emerald: 'bg-emerald-700/85 border-emerald-300'
+            };
+            const el = document.createElement('div');
+            el.className = `text-[11px] sm:text-xs font-bold text-white px-3 py-1.5 rounded-xl border-2 shadow-lg backdrop-blur-sm ${colors[tone] || colors.slate}`;
+            el.textContent = text;
+            el.style.opacity = '0';
+            el.style.transform = 'translateX(-10px)';
+            el.style.transition = 'opacity .25s ease, transform .25s ease';
+            box.appendChild(el);
+            requestAnimationFrame(() => {
+                el.style.opacity = '1';
+                el.style.transform = 'translateX(0)';
+            });
+            while (box.children.length > 5) box.removeChild(box.firstChild);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateX(-10px)';
+                setTimeout(() => el.remove(), 300);
+            }, 9000);
+        }
+
+        // --- UI квеста и босса ---
+        function updateSugarUI() {
+            const el = document.getElementById('sugar-counter');
+            if (!el) return;
+            const show = (questState === 'collect' || questState === 'deliver') && sugarTotal > 0;
+            el.classList.toggle('hidden', !show);
+            el.classList.toggle('flex', show);
+            const span = document.getElementById('sugar-count-text');
+            if (span) span.textContent = `${sugarCollected}/${sugarTotal}`;
+        }
+        function updateHammerUI() {
+            const el = document.getElementById('hammer-counter');
+            if (!el) return;
+            const show = boss.active && !boss.dead;
+            el.classList.toggle('hidden', !show);
+            el.classList.toggle('flex', show);
+            const span = document.getElementById('hammer-count-text');
+            if (span) span.textContent = String(hammersHeld);
+        }
+        function updateBossBar() {
+            const bar = document.getElementById('boss-bar');
+            if (!bar) return;
+            const show = boss.active && !boss.dead;
+            bar.classList.toggle('hidden', !show);
+            if (show) {
+                const pct = Math.max(0, Math.min(100, (boss.hp / boss.maxHp) * 100));
+                const fill = document.getElementById('boss-hp-fill');
+                const txt = document.getElementById('boss-hp-text');
+                if (fill) fill.style.width = pct + '%';
+                if (txt) txt.textContent = `${Math.max(0, boss.hp)} / ${boss.maxHp}`;
+            }
+        }
+        function hideBossUI() {
+            document.getElementById('boss-bar')?.classList.add('hidden');
+            document.getElementById('hammer-counter')?.classList.add('hidden');
+            document.getElementById('hammer-counter')?.classList.remove('flex');
+            const mt = document.getElementById('mobile-throw');
+            mt?.classList.add('hidden');
+            mt?.classList.remove('flex');
+        }
+
+        // --- Музыка ---
+        function midiToFreq(m) {
+            return 440 * Math.pow(2, (m - 69) / 12);
+        }
+        function initMusic() {
+            if (musicState.ctx) return;
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                const ctx = new AC();
+                const master = ctx.createGain();
+                master.gain.value = 0.12;
+                master.connect(ctx.destination);
+                musicState.ctx = ctx;
+                musicState.master = master;
+            } catch (e) {
+                musicState.ctx = null;
+            }
+        }
+        function getNoiseBuffer(ctx) {
+            if (noiseBuffer) return noiseBuffer;
+            const len = Math.floor(ctx.sampleRate * 0.4);
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const data = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+            noiseBuffer = buf;
+            return buf;
+        }
+        function playMusicTone(freq, t, dur, type = 'sine', vol = 0.1) {
+            const ctx = musicState.ctx;
+            if (!ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(gain);
+            gain.connect(musicState.master);
+            osc.start(t);
+            osc.stop(t + dur + 0.05);
+        }
+        function playMusicNoise(t, dur, vol) {
+            const ctx = musicState.ctx;
+            if (!ctx) return;
+            const src = ctx.createBufferSource();
+            src.buffer = getNoiseBuffer(ctx);
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 900;
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(vol, t);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(musicState.master);
+            src.start(t);
+            src.stop(t + dur + 0.02);
+        }
+        function scheduleMusicStep(step, t, stepDur, mode) {
+            if (mode === 'calm') {
+                const bassPat = [38, 38, 41, 41, 43, 43, 45, 45];
+                const arpPat = [62, 65, 69, 72, 74, 72, 69, 65, 62, 65, 69, 72, 76, 72, 69, 65];
+                if (step % 2 === 0) playMusicTone(midiToFreq(bassPat[(step / 2) % 8]), t, stepDur * 1.9, 'triangle', 0.14);
+                playMusicTone(midiToFreq(arpPat[step % 16]), t, stepDur * 0.85, 'sine', 0.06);
+                if (step % 16 === 0) {
+                    [50, 53, 57].forEach(n => playMusicTone(midiToFreq(n), t, stepDur * 15, 'sine', 0.035));
+                }
+                if (step % 4 === 2) playMusicNoise(t, 0.035, 0.012);
+            } else if (mode === 'boss') {
+                const bassPat = [38, 38, 38, 39, 38, 38, 41, 38];
+                playMusicTone(midiToFreq(bassPat[step % 8]), t, stepDur * 0.9, 'sawtooth', 0.13);
+                if (step % 8 === 0) playMusicTone(midiToFreq(26), t, stepDur * 3, 'sine', 0.16);
+                if (step % 8 === 4) {
+                    playMusicTone(midiToFreq(62), t, stepDur * 1.3, 'square', 0.045);
+                    playMusicTone(midiToFreq(63), t, stepDur * 1.3, 'square', 0.045);
+                }
+                const leadPat = [74, 75, 74, 72, 74, 75, 77, 75];
+                if (step % 2 === 0) playMusicTone(midiToFreq(leadPat[(step / 2) % 8]), t, stepDur * 1.1, 'triangle', 0.04);
+                if (step % 4 === 0) playMusicNoise(t, 0.05, 0.05);
+                if (step % 8 === 0) playMusicTone(55, t, 0.12, 'sine', 0.2);
+            }
+        }
+        function musicTick() {
+            const st = musicState;
+            if (!st.ctx || !st.playing) return;
+            if (st.ctx.state === 'suspended') {
+                try { st.ctx.resume(); } catch (e) {}
+            }
+            const bpm = st.mode === 'boss' ? 152 : 84;
+            const stepDur = 60 / bpm / 2;
+            while (st.nextTime < st.ctx.currentTime + 0.2) {
+                scheduleMusicStep(st.step, st.nextTime, stepDur, st.mode);
+                st.step++;
+                st.nextTime += stepDur;
+            }
+        }
+        function startMusic(mode) {
+            initMusic();
+            const st = musicState;
+            if (!st.ctx) return;
+            try {
+                if (st.ctx.state === 'suspended') st.ctx.resume();
+            } catch (e) {}
+            if (st.mode === mode && st.playing) return;
+            st.mode = mode;
+            st.step = 0;
+            st.nextTime = st.ctx.currentTime + 0.1;
+            st.playing = true;
+            if (!st.timerId) st.timerId = setInterval(musicTick, 60);
+        }
+
+        // --- Вспомогательные функции поверхности ---
+        function groundTopAt(x, z, fromY = 9) {
+            const rx = Math.round(x), rz = Math.round(z);
+            for (let y = fromY; y >= -8; y--) {
+                const b = blockMap.get(keyFor(rx, y, rz));
+                if (b && b.userData?.typeId !== 'water') return y + 0.5;
+            }
+            return -5;
+        }
+        function groundTopAround(x, z) {
+            let best = -5;
+            for (let ox = -1; ox <= 1; ox++) {
+                for (let oz = -1; oz <= 1; oz++) {
+                    const t = groundTopAt(x + ox * 0.75, z + oz * 0.75);
+                    if (t > best) best = t;
+                }
+            }
+            return best;
+        }
+
+        // --- Сахарный квест ---
+        function startSugarQuest() {
+            if (questState !== 'none') return;
+            questState = 'collect';
+            spawnSugarQuest();
+            chatLog('📜 Задание КОЧа: собери рассыпанный сахар и принеси его КОЧу!', 'blue');
+            showToast('Задание: собери сахар!');
+            kochTimer = Math.max(kochTimer, 30);
+            updateSugarUI();
+        }
+        function spawnSugarQuest() {
+            sugarItems.forEach(s => {
+                scene.remove(s.mesh);
+                disposeObject3D(s.mesh);
+            });
+            sugarItems.length = 0;
+            sugarCollected = 0;
+            sugarTotal = 10;
+            const spots = [];
+            let attempts = 0;
+            while (spots.length < sugarTotal && attempts < 800) {
+                attempts++;
+                const x = Math.round((Math.random() - 0.5) * 34);
+                const z = Math.round((Math.random() - 0.5) * 34);
+                if (Math.hypot(x, z) < 4) continue;
+                const topY = groundTopAt(x, z);
+                if (topY < -1) continue;
+                if (spots.some(p => Math.hypot(p.x - x, p.z - z) < 4.5)) continue;
+                spots.push({ x, z, y: topY });
+            }
+            while (spots.length < sugarTotal) {
+                const x = Math.round((Math.random() - 0.5) * 28);
+                const z = Math.round((Math.random() - 0.5) * 28);
+                const topY = groundTopAt(x, z);
+                if (topY < -1) continue;
+                spots.push({ x, z, y: topY });
+            }
+            spots.forEach((p) => {
+                const mat = new THREE.MeshStandardMaterial({
+                    color: 0xffffff,
+                    emissive: 0x99aacc,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.35,
+                    metalness: 0.05
+                });
+                const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), mat);
+                mesh.position.set(p.x, p.y + 0.75, p.z);
+                mesh.castShadow = true;
+                scene.add(mesh);
+                sugarItems.push({ mesh, collected: false, baseY: p.y + 0.75, phase: Math.random() * 6.28 });
+            });
+            updateSugarUI();
+        }
+
+        // --- Молотки ---
+        function createPinkHammerMesh(scale = 1.2) {
+            const g = new THREE.Group();
+            const lightMat = new THREE.MeshLambertMaterial({ color: 0xffb3dd });
+            const pinkMat = new THREE.MeshLambertMaterial({ color: 0xff4fa3, emissive: 0x7a1c4a, emissiveIntensity: 0.35 });
+            const handle = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.95, 0.12), lightMat);
+            handle.position.y = 0.22;
+            const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.34, 0.34), pinkMat);
+            head.position.y = -0.5;
+            const band = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.14, 0.17), pinkMat);
+            band.position.y = -0.28;
+            g.add(handle, head, band);
+            g.scale.setScalar(scale);
+            g.userData.isHammer = true;
+            g.traverse(o => {
+                if (o.isMesh) o.castShadow = true;
+            });
+            return g;
+        }
+        function spawnMapHammer() {
+            if (mapHammers.length >= 35) return;
+            let x = 0, z = 0, topY = -5;
+            let tries = 0;
+            do {
+                const ang = Math.random() * Math.PI * 2;
+                const r = 4 + Math.random() * 24;
+                x = Math.round(camera.position.x + Math.cos(ang) * r);
+                z = Math.round(camera.position.z + Math.sin(ang) * r);
+                x = Math.max(-24, Math.min(24, x));
+                z = Math.max(-24, Math.min(24, z));
+                topY = groundTopAt(x, z);
+                tries++;
+            } while ((topY < -2 || Math.hypot(x - camera.position.x, z - camera.position.z) < 3) && tries < 20);
+            if (topY < -2) return;
+            const mesh = createPinkHammerMesh(1.25);
+            mesh.position.set(x, topY + 1.0, z);
+            mesh.rotation.y = Math.random() * Math.PI * 2;
+            mesh.rotation.z = (Math.random() - 0.5) * 0.4;
+            scene.add(mesh);
+            mapHammers.push({
+                mesh,
+                baseY: topY + 1.0,
+                phase: Math.random() * 6.28,
+                spin: (Math.random() - 0.5) * 1.2
+            });
+        }
+        function throwHammer() {
+            if (!boss.active || boss.dead) {
+                chatLog('Сейчас не с кем сражаться.', 'slate');
+                return;
+            }
+            if (hammersHeld <= 0) {
+                chatLog('Нет молотков! Собирай розовые молотки на карте.', 'amber');
+                showToast('Нет молотков!');
+                return;
+            }
+            hammersHeld--;
+            updateHammerUI();
+            const dir = new THREE.Vector3();
+            camera.getWorldDirection(dir);
+            const start = camera.position.clone().addScaledVector(dir, 0.8);
+            start.y -= 0.15;
+            const mesh = createPinkHammerMesh(1.0);
+            mesh.position.copy(start);
+            scene.add(mesh);
+            thrownHammers.push({
+                mesh,
+                vel: dir.clone().multiplyScalar(28),
+                life: 3,
+                spin: new THREE.Vector3(9, 7, 5)
+            });
+            playGameSound('jump');
+        }
+
+        // --- Босс ---
+        function createBossMesh() {
+            const g = new THREE.Group();
+            const uniformMat = new THREE.MeshLambertMaterial({ color: 0x4b5a2b });
+            const darkMat = new THREE.MeshLambertMaterial({ color: 0x1f2937 });
+            const skinMat = new THREE.MeshLambertMaterial({ color: 0xe0ac69 });
+            const capMat = new THREE.MeshLambertMaterial({ color: 0x2b2b2b });
+            const bootMat = new THREE.MeshLambertMaterial({ color: 0x0f172a });
+            const redMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
+            const eyeMat = new THREE.MeshBasicMaterial({ color: 0xff2d2d });
+
+            const add = (mesh, x, y, z) => {
+                mesh.position.set(x, y, z);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                g.add(mesh);
+                return mesh;
+            };
+
+            const legL = add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.0, 0.6), darkMat), -0.42, 0.5, 0);
+            const legR = add(new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.0, 0.6), darkMat), 0.42, 0.5, 0);
+            add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.8), bootMat), -0.42, 0.14, 0.12);
+            add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.8), bootMat), 0.42, 0.14, 0.12);
+
+            const torso = add(new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.35, 0.9), uniformMat), 0, 1.7, 0);
+            add(new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.18, 0.94), darkMat), 0, 1.22, 0);
+            add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.06), redMat), 0, 1.95, 0.48);
+
+            const armL = add(new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.45), uniformMat), -1.05, 1.75, 0);
+            const armR = add(new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 0.45), uniformMat), 1.05, 1.75, 0);
+            add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.32, 0.4), skinMat), -1.05, 1.03, 0);
+            add(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.32, 0.4), skinMat), 1.05, 1.03, 0);
+
+            add(new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.95, 0.95), skinMat), 0, 2.9, 0);
+            add(new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.32, 1.05), capMat), 0, 3.45, 0);
+            add(new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.12, 0.5), capMat), 0, 3.32, 0.65);
+            add(new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.08, 1.08), redMat), 0, 3.3, 0);
+            add(new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.2, 0.14), darkMat), 0, 2.68, 0.5);
+            add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.06), eyeMat), -0.25, 3.05, 0.5);
+            add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.06), eyeMat), 0.25, 3.05, 0.5);
+            const browL = add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.06), darkMat), -0.25, 3.16, 0.5);
+            browL.rotation.z = -0.35;
+            const browR = add(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.08, 0.06), darkMat), 0.25, 3.16, 0.5);
+            browR.rotation.z = 0.35;
+
+            g.userData = { legL, legR, armL, armR, torso };
+            return g;
+        }
+        function spawnBoss() {
+            if (boss.group) {
+                scene.remove(boss.group);
+                disposeObject3D(boss.group);
+                boss.group = null;
+            }
+            const g = createBossMesh();
+            const angle = Math.random() * Math.PI * 2;
+            let bx = Math.round(camera.position.x + Math.cos(angle) * 12);
+            let bz = Math.round(camera.position.z + Math.sin(angle) * 12);
+            bx = Math.max(-22, Math.min(22, bx));
+            bz = Math.max(-22, Math.min(22, bz));
+            const gy = groundTopAt(bx, bz);
+            g.position.set(bx, gy, bz);
+            scene.add(g);
+            boss.group = g;
+            boss.userData = g.userData;
+            boss.active = true;
+            boss.dead = false;
+            boss.hp = boss.maxHp = 40;
+            boss.state = 'idle';
+            boss.timer = 0;
+            boss.attackCooldown = 2.2;
+            boss.rocketTimer = 15;
+            boss.hammerSpawnTimer = 0;
+            boss.hitFlash = 0;
+            boss.walkTime = 0;
+            boss.groundTimer = 0;
+            boss.carveTimer = 0;
+            updateBossBar();
+        }
+        function startBossBattle() {
+            if (questState !== 'deliver') return;
+            questState = 'boss';
+            chatLog('⚔️ БИТВА С БОССОМ ДИКТАТОРОМ! Собирай розовые молотки и бросай их в него (F).', 'red');
+            chatLog('🛡️ Ты бессмертен! Ракеты и атаки босса не наносят урона.', 'emerald');
+            showToast('Босс: Диктатор!');
+            if (kochBoyGroup) {
+                scene.remove(kochBoyGroup);
+                kochBoyGroup = null;
+                kochBoyRightArm = null;
+                kochBoyHead = null;
+            }
+            if (stickMesh) {
+                scene.remove(stickMesh);
+                stickMesh = null;
+            }
+            feedAnimTimer = 0;
+            document.getElementById('btn-feed')?.classList.add('hidden');
+            document.getElementById('btn-feed')?.classList.remove('flex');
+            kochTimer = Math.max(kochTimer, 30);
+            // очистка старых снарядов
+            mapHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
+            mapHammers.length = 0;
+            thrownHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
+            thrownHammers.length = 0;
+            bossHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
+            bossHammers.length = 0;
+            bossShockwaves.forEach(s => { scene.remove(s.mesh); disposeObject3D(s.mesh); });
+            bossShockwaves.length = 0;
+            spawnBoss();
+            hammersHeld = 0;
+            updateSugarUI();
+            updateHammerUI();
+            updateBossBar();
+            const mt = document.getElementById('mobile-throw');
+            mt?.classList.remove('hidden');
+            mt?.classList.add('flex');
+            startMusic('boss');
+            for (let i = 0; i < 12; i++) spawnMapHammer();
+        }
+        function damageBoss(amount, source) {
+            if (!boss.active || boss.dead) return;
+            boss.hp = Math.max(0, boss.hp - amount);
+            boss.hitFlash = 0.3;
+            updateBossBar();
+            if (source === 'rocket') {
+                showToast(`🚀 Ракета! Босс -${amount} HP`);
+            } else {
+                showToast(`🔨 Босс -${amount} HP`);
+            }
+            playGameSound('crack');
+            if (boss.hp <= 0) defeatBoss();
+        }
+        function defeatBoss() {
+            if (!boss.active || boss.dead) return;
+            boss.dead = true;
+            boss.timer = 2.2;
+            boss.state = 'idle';
+            boss.hp = 0;
+            updateBossBar();
+            updateHammerUI();
+            chatLog('🏆 БОСС ПОВЕРЖЕН! Ты победил Диктатора!', 'emerald');
+            showToast('Босс повержен!');
+            startMusic('calm');
+            mapHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
+            mapHammers.length = 0;
+            bossHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
+            bossHammers.length = 0;
+            const mt = document.getElementById('mobile-throw');
+            mt?.classList.add('hidden');
+            mt?.classList.remove('flex');
+            questState = 'done';
+            kochTimer = Math.max(kochTimer, 6);
+            updateSugarUI();
+        }
+        function spawnPuff(pos, color = 0xffb3d9, count = 5) {
+            for (let i = 0; i < count; i++) {
+                const mesh = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.16, 0.16, 0.16),
+                    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.9 })
+                );
+                mesh.position.copy(pos);
+                scene.add(mesh);
+                addDebrisParticle({
+                    mesh,
+                    vel: new THREE.Vector3((Math.random() - 0.5) * 4, 1.5 + Math.random() * 3, (Math.random() - 0.5) * 4),
+                    life: 0.45,
+                    isSmoke: true
+                });
+            }
+        }
+        function setBossWalkShake(on) {
+            if (bossWalkShakeOn === on) return;
+            bossWalkShakeOn = on;
+            if (renderer?.domElement) renderer.domElement.classList.toggle('boss-walk-shake', on);
+        }
+        function chooseBossAttack(dist) {
+            if (!boss.active || boss.dead) return;
+            const r = Math.random();
+            if (dist < 4.8 && r < 0.6) {
+                boss.state = 'slamWind';
+                boss.timer = 0.95;
+                boss.attackCooldown = 2.8;
+            } else if (dist > 10 && r > 0.55) {
+                boss.state = 'chargeWind';
+                boss.timer = 0.75;
+                boss.attackCooldown = 3.0;
+                const dx = camera.position.x - boss.group.position.x;
+                const dz = camera.position.z - boss.group.position.z;
+                const d = Math.hypot(dx, dz) || 1;
+                boss.chargeDir.set(dx / d, 0, dz / d);
+            } else {
+                boss.state = 'throwWind';
+                boss.timer = 0.55;
+                boss.attackCooldown = 2.1;
+            }
+        }
+        function doBossSlam() {
+            if (!boss.group) return;
+            screenShake();
+            playGameSound('explode');
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.85, side: THREE.DoubleSide });
+            const ring = new THREE.Mesh(new THREE.RingGeometry(0.8, 1.2, 32), ringMat);
+            ring.rotation.x = -Math.PI / 2;
+            ring.position.copy(boss.group.position);
+            ring.position.y += 0.12;
+            scene.add(ring);
+            bossShockwaves.push({ mesh: ring, life: 0.8, maxLife: 0.8 });
+            const d = Math.hypot(camera.position.x - boss.group.position.x, camera.position.z - boss.group.position.z);
+            if (d < 6) chatLog('💥 Босс ударил по земле!', 'red');
+            boss.state = 'idle';
+            boss.attackCooldown = 2.6;
+            if (boss.group.userData.armL) boss.group.userData.armL.rotation.x = 0;
+            if (boss.group.userData.armR) boss.group.userData.armR.rotation.x = 0;
+        }
+        function doBossThrow() {
+            if (!boss.group) return;
+            const count = boss.hp <= 20 ? 3 : 1;
+            const origin = boss.group.position.clone();
+            origin.y += 2.4;
+            for (let i = 0; i < count; i++) {
+                const target = camera.position.clone();
+                target.x += (Math.random() - 0.5) * (count > 1 ? 4 : 1.5);
+                target.z += (Math.random() - 0.5) * (count > 1 ? 4 : 1.5);
+                target.y -= 0.6;
+                const dir = target.clone().sub(origin).normalize();
+                const mesh = createPinkHammerMesh(1.15);
+                mesh.position.copy(origin);
+                scene.add(mesh);
+                bossHammers.push({
+                    mesh,
+                    vel: dir.multiplyScalar(15),
+                    life: 4.5,
+                    spin: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10)
+                });
+            }
+            playGameSound('crack');
+            boss.state = 'idle';
+            boss.attackCooldown = 2.0;
+            if (boss.group.userData.armR) boss.group.userData.armR.rotation.x = 0;
+        }
+        function bossCarve() {
+            if (!boss.group) return;
+            const feetY = boss.group.position.y;
+            const cx = Math.round(boss.group.position.x);
+            const cz = Math.round(boss.group.position.z);
+            for (let ox = -1; ox <= 1; ox++) {
+                for (let oz = -1; oz <= 1; oz++) {
+                    for (let y = Math.floor(feetY); y <= Math.floor(feetY) + 2; y++) {
+                        const b = blockMap.get(keyFor(cx + ox, y, cz + oz));
+                        if (b && b.userData?.typeId !== 'water') {
+                            const top = y + 0.5;
+                            if (top > feetY + 0.08) removeBlock(b, true, false);
+                        }
+                    }
+                }
+            }
+        }
+        function updateBoss(delta, time) {
+            const b = boss;
+            if (!b.active || !b.group) {
+                setBossWalkShake(false);
+                return;
+            }
+            const g = b.group;
+            const u = g.userData;
+
+            if (b.hitFlash > 0) {
+                b.hitFlash = Math.max(0, b.hitFlash - delta);
+                g.scale.setScalar(1 + b.hitFlash * 0.25);
+            } else if (g.scale.x !== 1) {
+                g.scale.setScalar(1);
+            }
+
+            if (b.dead) {
+                b.timer -= delta;
+                g.rotation.z = Math.min(Math.PI / 2, g.rotation.z + delta * 2.4);
+                g.position.y -= delta * 1.3;
+                setBossWalkShake(false);
+                if (b.timer <= 0) {
+                    scene.remove(g);
+                    disposeObject3D(g);
+                    b.active = false;
+                    b.group = null;
+                    document.getElementById('boss-bar')?.classList.add('hidden');
+                }
+                return;
+            }
+
+            b.groundTimer -= delta;
+            if (b.groundTimer <= 0) {
+                b.groundTimer = 0.2;
+                const gy = groundTopAround(g.position.x, g.position.z);
+                g.position.y += (gy - g.position.y) * Math.min(1, delta * 8);
+            }
+
+            const px = camera.position.x, pz = camera.position.z;
+            const dx = px - g.position.x, dz = pz - g.position.z;
+            const dist = Math.max(0.001, Math.hypot(dx, dz));
+            const dirX = dx / dist, dirZ = dz / dist;
+            g.rotation.y = Math.atan2(dx, dz);
+
+            let walking = false;
+
+            switch (b.state) {
+                case 'slamWind': {
+                    b.timer -= delta;
+                    if (u.armL) u.armL.rotation.x = THREE.MathUtils.lerp(u.armL.rotation.x, -2.4, Math.min(1, delta * 10));
+                    if (u.armR) u.armR.rotation.x = THREE.MathUtils.lerp(u.armR.rotation.x, -2.4, Math.min(1, delta * 10));
+                    if (b.timer <= 0) doBossSlam();
+                    break;
+                }
+                case 'throwWind': {
+                    b.timer -= delta;
+                    if (u.armR) u.armR.rotation.x = THREE.MathUtils.lerp(u.armR.rotation.x, -1.6, Math.min(1, delta * 10));
+                    if (b.timer <= 0) doBossThrow();
+                    break;
+                }
+                case 'chargeWind': {
+                    b.timer -= delta;
+                    if (b.timer <= 0) {
+                        b.state = 'charge';
+                        b.timer = 1.1;
+                    }
+                    break;
+                }
+                case 'charge': {
+                    b.timer -= delta;
+                    const speed = 10.5;
+                    g.position.x += b.chargeDir.x * speed * delta;
+                    g.position.z += b.chargeDir.z * speed * delta;
+                    walking = true;
+                    b.walkTime += delta * 16;
+                    b.carveTimer -= delta;
+                    if (b.carveTimer <= 0) {
+                        b.carveTimer = 0.1;
+                        bossCarve();
+                    }
+                    if (Math.hypot(px - g.position.x, pz - g.position.z) < 2.2) {
+                        screenShake();
+                        playGameSound('explode');
+                        chatLog('💥 Босс протаранил тебя!', 'red');
+                        b.state = 'idle';
+                        b.attackCooldown = 2.4;
+                    } else if (b.timer <= 0) {
+                        b.state = 'idle';
+                        b.attackCooldown = 2.2;
+                    }
+                    break;
+                }
+                default: {
+                    if (dist > 3.4) {
+                        const speed = 2.1;
+                        g.position.x += dirX * speed * delta;
+                        g.position.z += dirZ * speed * delta;
+                        walking = true;
+                        b.state = 'walk';
+                        b.walkTime += delta * 8;
+                        b.carveTimer -= delta;
+                        if (b.carveTimer <= 0) {
+                            b.carveTimer = 0.15;
+                            bossCarve();
+                        }
+                    } else {
+                        b.state = 'idle';
+                        b.walkTime += delta * 2;
+                    }
+                    b.attackCooldown -= delta;
+                    if (b.attackCooldown <= 0) chooseBossAttack(dist);
+                    if (u.armL) u.armL.rotation.x = THREE.MathUtils.lerp(u.armL.rotation.x, 0, Math.min(1, delta * 6));
+                    if (u.armR) u.armR.rotation.x = THREE.MathUtils.lerp(u.armR.rotation.x, 0, Math.min(1, delta * 6));
+                    break;
+                }
+            }
+
+            if (walking) {
+                const sw = Math.sin(b.walkTime) * 0.7;
+                if (u.legL) u.legL.rotation.x = sw;
+                if (u.legR) u.legR.rotation.x = -sw;
+                if (b.state === 'charge') {
+                    if (u.armL) u.armL.rotation.x = -1.2;
+                    if (u.armR) u.armR.rotation.x = -1.2;
+                } else {
+                    if (u.armL) u.armL.rotation.x = -sw * 0.7;
+                    if (u.armR) u.armR.rotation.x = sw * 0.7;
+                }
+            } else if (b.state !== 'slamWind' && b.state !== 'throwWind') {
+                if (u.legL) u.legL.rotation.x = THREE.MathUtils.lerp(u.legL.rotation.x, 0, Math.min(1, delta * 6));
+                if (u.legR) u.legR.rotation.x = THREE.MathUtils.lerp(u.legR.rotation.x, 0, Math.min(1, delta * 6));
+            }
+
+            setBossWalkShake(walking);
+        }
+
+        // --- Сброс квеста и босса ---
+        function resetQuestState() {
+            questState = 'none';
+            sugarCollected = 0;
+            sugarTotal = 0;
+            sugarItems.forEach(s => { scene.remove(s.mesh); disposeObject3D(s.mesh); });
+            sugarItems.length = 0;
+            mapHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
+            mapHammers.length = 0;
+            thrownHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
+            thrownHammers.length = 0;
+            bossHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
+            bossHammers.length = 0;
+            bossShockwaves.forEach(s => { scene.remove(s.mesh); disposeObject3D(s.mesh); });
+            bossShockwaves.length = 0;
+            if (boss.group) {
+                scene.remove(boss.group);
+                disposeObject3D(boss.group);
+            }
+            boss.active = false;
+            boss.dead = false;
+            boss.group = null;
+            boss.hp = boss.maxHp = 40;
+            boss.state = 'idle';
+            boss.userData = null;
+            hammersHeld = 0;
+            setBossWalkShake(false);
+            hideBossUI();
+            updateSugarUI();
+            updateHammerUI();
+            if (kochBoyGroup) {
+                scene.remove(kochBoyGroup);
+                kochBoyGroup = null;
+                kochBoyRightArm = null;
+                kochBoyHead = null;
+            }
+            if (stickMesh) {
+                scene.remove(stickMesh);
+                stickMesh = null;
+            }
+            feedAnimTimer = 0;
+            const feedBtn = document.getElementById('btn-feed');
+            feedBtn?.classList.add('hidden');
+            feedBtn?.classList.remove('flex');
+            kochTimer = 0;
+        }
+
+        // --- Взаимодействие с КОЧем ---
+        function handleBoyInteraction() {
+            if (questState === 'none') {
+                if (kochTimer <= 0) {
+                    showToast('КОЧ не активен');
+                    return;
+                }
+                startSugarQuest();
+            } else if (questState === 'collect') {
+                chatLog(`🍬 Собери ещё сахар: ${sugarCollected}/${sugarTotal}`, 'amber');
+                showToast(`Собери сахар: ${sugarCollected}/${sugarTotal}`);
+            } else if (questState === 'deliver') {
+                startBossBattle();
+            } else if (questState === 'boss') {
+                showToast('Сначала победи босса!');
+            } else if (questState === 'done') {
+                showToast('Задание выполнено!');
+            }
         }
 
         // Генерация текстур блоков через Canvas
@@ -502,7 +1391,6 @@
                 ctx.moveTo(32, 43); ctx.lineTo(22, 26); ctx.lineTo(42, 26); ctx.closePath();
                 ctx.stroke();
             } else {
-                // Лёгкий шум для воксельной фактуры
                 for (let i = 0; i < 160; i++) {
                     const x = Math.random() * 64;
                     const y = Math.random() * 64;
@@ -533,7 +1421,6 @@
             });
         }
 
-        // Создание хотбара
         function buildHotbar() {
             const bar = document.getElementById('hotbar');
             bar.innerHTML = '';
@@ -555,6 +1442,9 @@
                 btn.addEventListener('click', () => selectHotbarSlot(idx));
                 bar.appendChild(btn);
             });
+            const selected = BLOCK_TYPES.find(b => b.id === selectedType);
+            const label = document.getElementById('selected-block-name');
+            if (label && selected) { label.textContent = selected.name; label.classList.remove('hidden'); }
         }
 
         function selectHotbarSlot(idx) {
@@ -565,7 +1455,8 @@
             document.querySelectorAll('#hotbar .slot').forEach((el, i) => {
                 el.classList.toggle('active', i === idx);
             });
-            if (t) showToast(t.name);
+            const nameLabel = document.getElementById('selected-block-name');
+            if (nameLabel) { nameLabel.textContent = t ? t.name : ''; nameLabel.classList.toggle('hidden', !t); }
         }
 
         function selectBlock(id) {
@@ -710,17 +1601,12 @@
             if (idx !== -1) blocks.splice(idx, 1);
         }
 
-        // Создание ракеты и запуск в цель
-        function launchRocketStrike(customTarget) {
+        // Ракеты
+        function launchRocketAt(targetPos, fromBlock) {
             if (activeRockets.length >= MAX_ACTIVE_ROCKETS) {
-                showToast('Подождите: ракеты уже запущены');
-                return;
+                if (fromBlock) showToast('Подождите: ракеты уже запущены');
+                return false;
             }
-            const hit = getTargetIntersection();
-            const targetPos = customTarget
-                ? customTarget.clone()
-                : (hit ? hit.object.position.clone() : new THREE.Vector3(0, 0, 0));
-
             const startPos = targetPos.clone().add(new THREE.Vector3(14, 34, 10));
             const rocketGroup = new THREE.Group();
 
@@ -744,25 +1630,57 @@
             scene.add(rocketGroup);
             activeRockets.push({
                 mesh: rocketGroup,
-                target: targetPos,
-                speed: 38,
-                smokeTimer: 0
+                target: targetPos.clone(),
+                speed: fromBlock ? 38 : 44,
+                smokeTimer: 0,
+                fromBlock: !!fromBlock
             });
 
-            showToast('🚀 Ракета запущена!');
+            if (fromBlock) showToast('🚀 Ракета запущена!');
+            return true;
         }
 
-        // Создание обломков и вспышки при взрыве
-        function triggerExplosion(center) {
+        function launchRocketStrike(customTarget) {
+            const hit = getTargetIntersection();
+            const targetPos = customTarget
+                ? customTarget.clone()
+                : (hit ? hit.object.position.clone() : new THREE.Vector3(0, 0, 0));
+            launchRocketAt(targetPos, true);
+        }
+
+        function screenShake() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            container.classList.remove('screen-shake');
+            void container.offsetWidth;
+            container.classList.add('screen-shake');
+            clearTimeout(container._shakeTimer);
+            container._shakeTimer = setTimeout(() => container.classList.remove('screen-shake'), 380);
+        }
+
+        function triggerExplosion(center, fromBlock = true) {
             const now = performance.now();
-            if (now - lastExplosionAt < 450) return;
-            lastExplosionAt = now;
-            const radius = 2.8;
+            const canExplode = now - lastExplosionAt >= 450;
+            if (canExplode) lastExplosionAt = now;
+
+            // Урон боссу от ракеты с блока — всегда
+            if (fromBlock && boss.active && !boss.dead && boss.group) {
+                const bc = boss.group.position.clone();
+                bc.y += 1.8;
+                if (bc.distanceTo(center) <= 5.0) {
+                    damageBoss(5, 'rocket');
+                }
+            }
+
+            if (!canExplode) return;
+
+            const radius = fromBlock ? 2.8 : 2.0;
+            const maxBlocks = fromBlock ? 24 : 0;
             const toRemove = [];
 
             for (let i = 0; i < blocks.length; i++) {
                 const b = blocks[i];
-                if (b.position.distanceTo(center) <= radius && toRemove.length < 24) {
+                if (b.position.distanceTo(center) <= radius && toRemove.length < maxBlocks) {
                     toRemove.push(b);
                 }
             }
@@ -791,7 +1709,6 @@
 
             playGameSound('explode');
 
-            // Огненное ядро взрыва
             const flashGeo = new THREE.SphereGeometry(1, 14, 14);
             const flashMat = new THREE.MeshBasicMaterial({ color: 0xff9d00, transparent: true, opacity: 0.92 });
             if (explosionFlash) {
@@ -805,18 +1722,11 @@
             explosionFlash.scale.setScalar(0.5);
             scene.add(explosionFlash);
 
-            // Тряска экрана
-            const container = document.getElementById('canvas-container');
-            container.classList.remove('screen-shake');
-            void container.offsetWidth;
-            container.classList.add('screen-shake');
-            clearTimeout(container._shakeTimer);
-            container._shakeTimer = setTimeout(() => container.classList.remove('screen-shake'), 380);
-
+            screenShake();
             showToast('💥 Ракетный удар!');
         }
 
-        // Запуск золотого дождя и баннера "ГОЛДА"
+        // --- Золото и КОЧ ---
         function triggerGoldRain() {
             goldRainRemaining = Math.min(48, goldRainRemaining + 18);
             const banner = document.getElementById('gold-banner');
@@ -833,7 +1743,6 @@
             showToast('🪙 ГОЛДА!');
         }
 
-        // Создание одного падающего золотого слитка/блока
         function spawnGoldPiece() {
             if (fallingGold.length >= 32) return;
             const isIngot = Math.random() > 0.35;
@@ -870,7 +1779,6 @@
             });
         }
 
-        // Режим "КОЧ": тёплые цвета + пар из дома в центре
         function triggerKochMode() {
             const banner = document.getElementById('koch-banner');
             banner.classList.remove('active');
@@ -890,7 +1798,6 @@
             showToast('♨️ КОЧ — тёплый пар и мальчик в доме!');
         }
 
-        // Запуск анимации кормления палкой
         function feedBoyWithStick() {
             if (!kochBoyGroup || kochTimer <= 0) {
                 showToast('Сначала нажми «КОЧ»!');
@@ -900,7 +1807,6 @@
                 scene.remove(stickMesh);
                 stickMesh = null;
             }
-            // Создаём воксельную палку
             const stickGeo = new THREE.BoxGeometry(0.12, 0.95, 0.12);
             const stickMat = new THREE.MeshLambertMaterial({ color: 0x7c4a21 });
             stickMesh = new THREE.Mesh(stickGeo, stickMat);
@@ -910,12 +1816,10 @@
 
             feedAnimTimer = 2.2;
             feedCrumbsTimer = 0;
-            // Продлеваем режим КОЧ, чтобы игрок успел насладиться анимацией
             kochTimer = Math.max(kochTimer, 6);
             showToast('🪵 Ням-ням! Кормим палкой!');
         }
 
-        // Крошки/искра при поедании палки
         function spawnFeedCrumb() {
             if (!kochBoyGroup) return;
             const crumb = new THREE.Mesh(
@@ -939,7 +1843,6 @@
             });
         }
 
-        // Создание клубов пара над домом в центре (режим "КОЧ")
         function spawnHouseSteam() {
             const steamGeo = new THREE.BoxGeometry(0.65, 0.65, 0.65);
             const steamMat = new THREE.MeshBasicMaterial({
@@ -966,7 +1869,6 @@
             });
         }
 
-        // Создание воксельного мальчика внутри дома (режим "КОЧ")
         function spawnKochBoy() {
             if (kochBoyGroup) {
                 scene.remove(kochBoyGroup);
@@ -978,35 +1880,29 @@
             const pantsMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
             const hairMat = new THREE.MeshLambertMaterial({ color: 0x451a03 });
 
-            // Ноги
             const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.6, 0.24), pantsMat);
             leftLeg.position.set(-0.14, 0.3, 0);
             const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.6, 0.24), pantsMat);
             rightLeg.position.set(0.14, 0.3, 0);
 
-            // Туловище
             const body = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.65, 0.3), shirtMat);
             body.position.set(0, 0.92, 0);
 
-            // Левая рука
             const leftArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.2), skinMat);
             leftArm.position.set(-0.38, 0.92, 0);
 
-            // Правая рука (поворачивается при махании)
             const rightArmPivot = new THREE.Group();
             rightArmPivot.position.set(0.38, 1.18, 0);
             const rightArm = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.55, 0.2), skinMat);
             rightArm.position.set(0, -0.26, 0);
             rightArmPivot.add(rightArm);
 
-            // Голова и волосы
             const head = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), skinMat);
             head.position.set(0, 1.5, 0);
             const hair = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.16, 0.54), hairMat);
             hair.position.set(0, 0.22, 0);
             head.add(hair);
 
-            // Глаза
             const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
             const eyeL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), eyeMat);
             eyeL.position.set(-0.12, 0.04, 0.25);
@@ -1014,7 +1910,14 @@
             eyeR.position.set(0.12, 0.04, 0.25);
             head.add(eyeL, eyeR);
 
-            group.add(leftLeg, rightLeg, body, leftArm, rightArmPivot, head);
+            const marker = new THREE.Mesh(
+                new THREE.BoxGeometry(0.22, 0.22, 0.22),
+                new THREE.MeshBasicMaterial({ color: 0xffe066 })
+            );
+            marker.position.set(0, 2.45, 0);
+            marker.name = 'questMarker';
+
+            group.add(leftLeg, rightLeg, body, leftArm, rightArmPivot, head, marker);
             group.position.set(0, 0.5, 0);
             scene.add(group);
 
@@ -1038,10 +1941,15 @@
             for (const r of activeRockets.splice(0)) { scene.remove(r.mesh); disposeObject3D(r.mesh); }
             if (explosionFlash) { scene.remove(explosionFlash); disposeObject3D(explosionFlash); explosionFlash = null; }
             for (const g of fallingGold.splice(0)) { scene.remove(g.mesh); disposeObject3D(g.mesh); }
-            breakingTarget = null; breakingProgress = 0; breakSoundTimer = 0;
+            for (const s of steamParticles.splice(0)) { scene.remove(s.mesh); disposeObject3D(s.mesh); }
+            for (const f of feedParticles.splice(0)) { scene.remove(f.mesh); disposeObject3D(f.mesh); }
+            breakingTarget = null;
+            breakingProgress = 0;
+            breakSoundTimer = 0;
+            resetQuestState();
         }
 
-        // Работа с сохранением нескольких миров в localStorage
+        // --- Сохранение миров ---
         function loadWorldsStore() {
             try {
                 const raw = localStorage.getItem(WORLDS_STORAGE_KEY);
@@ -1055,9 +1963,7 @@
         function saveWorldsStore(list) {
             try {
                 localStorage.setItem(WORLDS_STORAGE_KEY, JSON.stringify(list));
-            } catch (e) {
-                // Игнорируем переполнение localStorage
-            }
+            } catch (e) {}
         }
 
         function serializeCurrentBlocks() {
@@ -1216,9 +2122,10 @@
         function closeMainMenu() {
             isMenuOpen = false;
             document.getElementById('main-menu')?.classList.add('hidden');
+            startMusic(boss.active && !boss.dead ? 'boss' : 'calm');
         }
 
-        // Генерация стартового мира
+        // --- Генерация мира ---
         function generateWorld() {
             clearWorld();
             const size = 22;
@@ -1234,12 +2141,10 @@
                     } else {
                         addBlock(x, 0, z, 'jerusalem');
                     }
-                    // Один непрерывный слой грунта непосредственно под поверхностью.
                     addBlock(x, -1, z, 'sand');
                 }
             }
 
-            // Небольшая постройка из иерусалимского камня с золотым куполом
             for (let x = -2; x <= 2; x++) {
                 for (let z = -2; z <= 2; z++) {
                     if (Math.abs(x) === 2 || Math.abs(z) === 2) {
@@ -1251,7 +2156,6 @@
                     addBlock(x, 3, z, 'jerusalem');
                 }
             }
-            // Золотой купол
             for (let x = -1; x <= 1; x++) {
                 for (let z = -1; z <= 1; z++) {
                     addBlock(x, 4, z, 'gold');
@@ -1259,14 +2163,11 @@
             }
             addBlock(0, 5, 0, 'gold');
 
-            // Бело-синий флаг рядом
             addBlock(-4, 1, 2, 'jerusalem');
             addBlock(-4, 2, 2, 'wood');
             addBlock(-4, 3, 2, 'wood');
             addBlock(-4, 4, 2, 'flag');
 
-            // Павильон с флагом Палестины на противоположной стороне карты.
-            // Вход оставлен открытым со стороны z=-9.
             for (let x = -15; x <= -9; x++) {
                 for (let z = -15; z <= -9; z++) {
                     if (x === -15 || x === -9 || z === -15 || (z === -9 && x !== -12)) {
@@ -1278,7 +2179,6 @@
                     }
                 }
             }
-            // Опорная колонна проходит от пола павильона до флагштока.
             addBlock(-12, 1, -12, 'jerusalem');
             addBlock(-12, 2, -12, 'jerusalem');
             addBlock(-12, 3, -12, 'marble');
@@ -1287,7 +2187,6 @@
             addBlock(-12, 6, -12, 'wood');
             addBlock(-12, 7, -12, 'palestine');
 
-            // Пальма у оазиса
             const palms = [
                 { x: 7, z: -2 },
                 { x: 2, z: -7 },
@@ -1307,10 +2206,8 @@
                 addBlock(px, 5, pz, 'leaf');
             });
 
-            // Подземный бункер: вход через лестницу, отдельная комната под поверхностью.
             const bunkerX = 14;
             const bunkerZ = 14;
-            // Вынимаем грунт для лестничного прохода и комнаты.
             for (let y = -3; y <= -1; y++) {
                 for (let z = 8; z <= 14; z++) {
                     for (let x = 12; x <= 16; x++) {
@@ -1319,14 +2216,12 @@
                     }
                 }
             }
-            // Проём лестницы открыт от поверхности до ступеней.
             for (let y = -1; y <= 0; y++) {
                 for (let z = 10; z <= 14; z++) {
                     const existing = blockMap.get(keyFor(bunkerX, y, z));
                     if (existing) removeBlock(existing, false, false);
                 }
             }
-            // Пол и наружные стены комнаты; поверхность земли служит потолком.
             for (let x = 11; x <= 17; x++) {
                 for (let z = 7; z <= 12; z++) {
                     addBlock(x, -4, z, 'basalt');
@@ -1335,24 +2230,20 @@
                     }
                 }
             }
-            // Лестница плавно спускается в комнату.
             addBlock(14, -1, 13, 'basalt');
             addBlock(14, -2, 12, 'basalt');
             addBlock(14, -3, 11, 'basalt');
-            // Надземная рамка входа, чтобы бункер было легко найти.
             for (const [x, z] of [[13, 14], [15, 14], [13, 10], [15, 10]]) {
                 addBlock(x, 1, z, 'basalt');
                 addBlock(x, 2, z, 'basalt');
             }
             addBlock(14, 2, 9, 'marble');
-            // Внутреннее освещение.
             addBlock(12, -2, 8, 'gold');
             addBlock(16, -2, 8, 'gold');
             addBlock(12, -2, 11, 'gold');
             addBlock(16, -2, 11, 'gold');
         }
 
-        // Рейкастинг по центру экрана
         function getTargetIntersection() {
             pointer.set(0, 0);
             raycaster.setFromCamera(pointer, camera);
@@ -1361,6 +2252,17 @@
         }
 
         function placeBlock() {
+            // Клик по КОЧу (персонажу) — приоритетнее установки блока
+            if (kochBoyGroup) {
+                pointer.set(0, 0);
+                raycaster.setFromCamera(pointer, camera);
+                const boyHits = raycaster.intersectObject(kochBoyGroup, true);
+                if (boyHits.length > 0 && boyHits[0].distance < 10) {
+                    handleBoyInteraction();
+                    return;
+                }
+            }
+
             const hit = getTargetIntersection();
             if (!hit) return;
 
@@ -1416,7 +2318,7 @@
             showToast('Вы вернулись на точку возрождения');
         }
 
-        // Инициализация сцены
+        // --- Инициализация ---
         function init() {
             scene = new THREE.Scene();
             scene.background = new THREE.Color('#6dbbf5');
@@ -1435,7 +2337,6 @@
             renderer.toneMappingExposure = 1.1;
             document.getElementById('canvas-container').appendChild(renderer.domElement);
 
-            // Освещение (яркое средиземноморское солнце + полусфера)
             const hemiLight = new THREE.HemisphereLight(0xdff2ff, 0xe8d3a2, 0.7);
             hemiLightRef = hemiLight;
             scene.add(hemiLight);
@@ -1456,7 +2357,6 @@
             sunLight.shadow.camera.bottom = -d;
             scene.add(sunLight);
 
-            // Диск солнца на небе
             const sunGeo = new THREE.SphereGeometry(2.8, 16, 16);
             const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff3a8 });
             const sunMesh = new THREE.Mesh(sunGeo, sunMat);
@@ -1464,7 +2364,6 @@
             sunMesh.position.set(35, 48, 25);
             scene.add(sunMesh);
 
-            // Объёмные воксельные облака
             cloudsGroup = new THREE.Group();
             const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
             for (let i = 0; i < 20; i++) {
@@ -1483,7 +2382,6 @@
             }
             scene.add(cloudsGroup);
 
-            // Подсветка выбранного блока
             const hlGeo = new THREE.BoxGeometry(1.03, 1.03, 1.03);
             const hlMat = new THREE.MeshBasicMaterial({ color: 0x0038b8, wireframe: true, transparent: true, opacity: 0.8 });
             rollHighlightMesh = new THREE.Mesh(hlGeo, hlMat);
@@ -1512,7 +2410,6 @@
         }
 
         function setupEvents() {
-            // Главное меню и управление мирами
             document.getElementById('btn-menu').addEventListener('click', openMainMenu);
             document.getElementById('btn-respawn').addEventListener('click', respawnPlayer);
             document.getElementById('btn-save').addEventListener('click', saveCurrentWorld);
@@ -1532,7 +2429,6 @@
             });
             document.getElementById('btn-resume-world').addEventListener('click', closeMainMenu);
 
-            // Клавиатура
             window.addEventListener('keydown', (e) => {
                 if (isMenuOpen) return;
                 if (e.code === 'KeyE') {
@@ -1543,6 +2439,11 @@
                 }
                 if (isInventoryOpen) return;
                 keys[e.code] = true;
+                if (e.code === 'KeyF') {
+                    e.preventDefault();
+                    throwHammer();
+                    return;
+                }
                 if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') e.preventDefault();
                 if (e.code === 'Space') { e.preventDefault(); jumpQueued = true; }
                 if (e.code.startsWith('Digit')) {
@@ -1552,14 +2453,12 @@
             });
             window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
-            // Колёсико мыши для выбора блока
             window.addEventListener('wheel', (e) => {
                 if (isMenuOpen || isInventoryOpen) return;
                 const next = (selectedHotbarIndex + (e.deltaY > 0 ? 1 : -1) + hotbarSlots.length) % hotbarSlots.length;
                 selectHotbarSlot(next);
             }, { passive: true });
 
-            // Pointer Lock (ПК)
             const lockBtn = document.getElementById('btn-lock');
             lockBtn.addEventListener('click', () => {
                 renderer.domElement.requestPointerLock?.();
@@ -1568,7 +2467,6 @@
                 isLocked = document.pointerLockElement === renderer.domElement;
             });
 
-            // Вращение камерой мышью
             document.addEventListener('mousemove', (e) => {
                 if (!isLocked) return;
                 yaw -= e.movementX * 0.0025;
@@ -1578,7 +2476,6 @@
                 camera.rotation.x = pitch;
             });
 
-            // ЛКМ ставит, удержание ПКМ постепенно ломает блок.
             let desktopBreakTimer = null;
             const startBreaking = () => {
                 if (desktopBreakTimer) return;
@@ -1602,10 +2499,16 @@
             window.addEventListener('blur', stopBreaking);
             window.addEventListener('contextmenu', (e) => e.preventDefault());
 
-            // Кнопка "Накормить палкой"
             document.getElementById('btn-feed').addEventListener('click', feedBoyWithStick);
 
-            // Мобильное вращение камеры (свайп по экрану, мультитач)
+            // Кнопка броска молотка на мобильных
+            const mobileThrow = document.getElementById('mobile-throw');
+            mobileThrow?.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                throwHammer();
+            });
+
+            // Мобильное управление
             let lookTouchId = null;
             let lastTouchX = 0, lastTouchY = 0;
             let mobileActionTimer = null;
@@ -1667,12 +2570,10 @@
             renderer.domElement.addEventListener('touchend', endLookTouch, { passive: true });
             renderer.domElement.addEventListener('touchcancel', endLookTouch, { passive: true });
 
-            // Прыжок на телефоне
             const mobileJump = document.getElementById('mobile-jump');
             mobileJump?.addEventListener('touchstart', (e) => { e.preventDefault(); jumpQueued = true; }, { passive: false });
             mobileJump?.addEventListener('click', () => { if (!isTouchDevice) jumpQueued = true; });
 
-            // SHIFT на телефоне: удержание кнопки включает приседание.
             const mobileCrouch = document.getElementById('mobile-crouch');
             const stopMobileCrouch = () => {
                 mobileCrouchHeld = false;
@@ -1688,7 +2589,8 @@
             mobileCrouch?.addEventListener('pointercancel', stopMobileCrouch);
             mobileCrouch?.addEventListener('lostpointercapture', stopMobileCrouch);
 
-            // Виртуальный джойстик
+            const mobileControls = document.getElementById('mobile-controls');
+            if (isTouchDevice) { mobileControls?.classList.remove('hidden'); mobileControls?.classList.add('flex'); }
             const joyZone = document.getElementById('joystick-zone');
             const joyKnob = document.getElementById('joystick-knob');
             let joyTouchId = null;
@@ -1739,8 +2641,6 @@
             joyZone.addEventListener('touchend', resetJoystick);
             joyZone.addEventListener('touchcancel', resetJoystick);
 
-
-            // Ресайз и смена ориентации экрана
             const handleResize = () => {
                 camera.aspect = window.innerWidth / window.innerHeight;
                 camera.updateProjectionMatrix();
@@ -1750,7 +2650,7 @@
             window.addEventListener('orientationchange', () => setTimeout(handleResize, 150));
         }
 
-        // Игровой цикл
+        // --- Игровой цикл ---
         function animate() {
             requestAnimationFrame(animate);
 
@@ -1758,13 +2658,24 @@
             const delta = Math.min((time - prevTime) / 1000, 0.1);
             prevTime = time;
 
+            if (sugarTripTimer > 0) {
+                sugarTripTimer = Math.max(0, sugarTripTimer - delta);
+                const progress = 1 - sugarTripTimer / sugarTripDuration;
+                camera.rotation.z = sugarFallStartRoll + Math.sin(Math.min(1, progress * 2) * Math.PI / 2) * 0.72 * (sugarTripTimer > 4.45 ? 1 : Math.max(0, sugarTripTimer / 4.45));
+                if (sugarTripTimer === 0) {
+                    camera.rotation.z = sugarFallStartRoll;
+                    document.getElementById('purple-vision')?.classList.remove('active');
+                }
+            }
+
+            const paused = isMenuOpen || isInventoryOpen;
             const isCrouching = !!(keys['ShiftLeft'] || keys['ShiftRight'] || mobileCrouchHeld);
             const maxSpeed = isCrouching ? 2.5 : 6.2;
             const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
             const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
             const targetVel = new THREE.Vector3(0, 0, 0);
 
-            if (!isMenuOpen && !isInventoryOpen) {
+            if (!paused) {
                 if (keys['KeyW'] || keys['ArrowUp']) targetVel.add(forward);
                 if (keys['KeyS'] || keys['ArrowDown']) targetVel.sub(forward);
                 if (keys['KeyD'] || keys['ArrowRight']) targetVel.add(right);
@@ -1778,12 +2689,10 @@
                 if (targetVel.lengthSq() > 0) {
                     targetVel.normalize().multiplyScalar(maxSpeed);
                 }
-
-
             }
 
             velocity.lerp(targetVel, Math.min(1, delta * 12));
-            // Хитбокс игрока: ширина 0.6 блока, высота 1.8 блока.
+
             const playerRadius = 0.3;
             const collidesAt = (x, z) => {
                 const feet = camera.position.y - 1.6, head = camera.position.y + 0.2;
@@ -1793,7 +2702,6 @@
                 const maxZ = Math.ceil(z + playerRadius + 0.5) - 1;
                 const minY = Math.floor(feet - 0.5) + 1;
                 const maxY = Math.ceil(head + 0.5) - 1;
-                // Проверяем только соседние ячейки сетки, а не весь массив мира каждый кадр.
                 for (let bx = minX; bx <= maxX; bx++) {
                     for (let bz = minZ; bz <= maxZ; bz++) {
                         for (let by = minY; by <= maxY; by++) {
@@ -1805,7 +2713,6 @@
                 }
                 return false;
             };
-            // При SHIFT игрок не сходит с края блока: проверяем опору под всем хитбоксом.
             const hasSupportAt = (x, z) => {
                 const feet = camera.position.y - 1.6;
                 const minX = Math.floor(x - playerRadius - 0.5) + 1;
@@ -1826,11 +2733,9 @@
             const nextZ = camera.position.z + velocity.z * delta;
             if (!collidesAt(camera.position.x, nextZ) && !(isCrouching && isGrounded && !hasSupportAt(camera.position.x, nextZ))) camera.position.z = nextZ; else velocity.z = 0;
 
-            // Прыжок и надёжное приземление: проверяем пересечение верхней грани
-            // блока между кадрами, чтобы игрок не проваливался сквозь поверхность.
             const previousFeetY = camera.position.y - 1.6;
-            if (jumpQueued && isGrounded && !isMenuOpen && !isInventoryOpen) {
-                verticalVelocity = Math.sqrt(44); // высота прыжка 1,1 блока при g=20
+            if (jumpQueued && isGrounded && !paused) {
+                verticalVelocity = Math.sqrt(44);
                 isGrounded = false;
                 playGameSound('jump');
             }
@@ -1848,7 +2753,6 @@
             const maxZ = Math.ceil(pz + playerRadius + 0.5) - 1;
             const minY = Math.floor(currentFeetY - fallReach - 0.5);
             const maxY = Math.ceil(previousFeetY + 0.18 - 0.5);
-            // Ищем опору только в ближайших клетках под игроком.
             for (let bx = minX; bx <= maxX; bx++) {
                 for (let bz = minZ; bz <= maxZ; bz++) {
                     for (let by = minY; by <= maxY; by++) {
@@ -1877,7 +2781,7 @@
                 }
             } else {
                 walkSoundTimer = Math.min(walkSoundTimer, 0.12);
-                if (isMenuOpen || isInventoryOpen) { velocity.set(0, 0, 0); }
+                if (paused) { velocity.set(0, 0, 0); }
             }
 
             if (breakingTarget && blocks.includes(breakingTarget)) {
@@ -1902,6 +2806,153 @@
                 breakingTarget.scale.set(pulse, pulse, pulse);
             }
 
+            // --- Квест и босс ---
+            const questActive = questState === 'collect' || questState === 'deliver' || questState === 'boss';
+            if (questActive && kochTimer < 1) kochTimer = 1;
+
+            if (questState === 'collect') {
+                for (const s of sugarItems) {
+                    if (s.collected) continue;
+                    s.mesh.rotation.y += delta * 1.8;
+                    s.mesh.position.y = s.baseY + Math.sin(time * 0.004 + s.phase) * 0.09;
+                    const d = Math.hypot(s.mesh.position.x - camera.position.x, s.mesh.position.z - camera.position.z);
+                    if (d < 1.6 && Math.abs(s.mesh.position.y - (camera.position.y - 0.7)) < 2.6) {
+                        s.collected = true;
+                        scene.remove(s.mesh);
+                        disposeObject3D(s.mesh);
+                        sugarCollected++;
+                        if (sugarCollected === 6 || sugarCollected === 7) {
+                            sugarTripTimer = sugarTripDuration;
+                            sugarFallStartY = camera.position.y;
+                            sugarFallStartRoll = camera.rotation.z;
+                            document.getElementById('purple-vision')?.classList.add('active');
+                            verticalVelocity = -2.5;
+                            isGrounded = false;
+                        }
+                        updateSugarUI();
+                        playGameSound('place');
+                        showToast(`🍬 Сахар: ${sugarCollected}/${sugarTotal}`);
+                        if (sugarCollected >= sugarTotal) {
+                            questState = 'deliver';
+                            chatLog('🍬 Весь сахар собран! Отнеси его КОЧу (нажми на него).', 'amber');
+                            showToast('Отнеси сахар КОЧу!');
+                            updateSugarUI();
+                        }
+                    }
+                }
+            }
+
+            if (boss.active && !boss.dead && !paused) {
+                boss.hammerSpawnTimer -= delta;
+                if (boss.hammerSpawnTimer <= 0 && mapHammers.length < 35) {
+                    spawnMapHammer();
+                    boss.hammerSpawnTimer = 0.45;
+                }
+                for (let i = mapHammers.length - 1; i >= 0; i--) {
+                    const h = mapHammers[i];
+                    h.mesh.position.y = h.baseY + Math.sin(time * 0.004 + h.phase) * 0.12;
+                    h.mesh.rotation.y += h.spin * delta;
+                    const d = Math.hypot(h.mesh.position.x - camera.position.x, h.mesh.position.z - camera.position.z);
+                    if (d < 1.6 && Math.abs(h.mesh.position.y - (camera.position.y - 0.8)) < 2.8) {
+                        scene.remove(h.mesh);
+                        disposeObject3D(h.mesh);
+                        mapHammers.splice(i, 1);
+                        hammersHeld++;
+                        updateHammerUI();
+                        playGameSound('place');
+                    }
+                }
+            }
+
+            if (boss.active) {
+                if (paused) {
+                    setBossWalkShake(false);
+                } else {
+                    updateBoss(delta, time);
+                    if (!boss.dead) {
+                        boss.rocketTimer -= delta;
+                        if (boss.rocketTimer <= 0) {
+                            boss.rocketTimer = 15;
+                            const target = camera.position.clone();
+                            target.x += (Math.random() - 0.5) * 4;
+                            target.z += (Math.random() - 0.5) * 4;
+                            launchRocketAt(target, false);
+                            chatLog('🚀 Ракета летит в тебя!', 'red');
+                        }
+                    }
+                }
+            }
+
+            if (!paused) {
+                // Снаряды босса (розовые молотки)
+                for (let i = bossHammers.length - 1; i >= 0; i--) {
+                    const h = bossHammers[i];
+                    h.life -= delta;
+                    h.vel.y -= 4.5 * delta;
+                    h.mesh.position.addScaledVector(h.vel, delta);
+                    h.mesh.rotation.x += h.spin.x * delta;
+                    h.mesh.rotation.y += h.spin.y * delta;
+                    h.mesh.rotation.z += h.spin.z * delta;
+                    const dPlayer = h.mesh.position.distanceTo(camera.position);
+                    if (dPlayer < 1.4) {
+                        screenShake();
+                        playGameSound('crack');
+                        spawnPuff(h.mesh.position, 0xff8ac4, 4);
+                        scene.remove(h.mesh);
+                        disposeObject3D(h.mesh);
+                        bossHammers.splice(i, 1);
+                        continue;
+                    }
+                    if (h.life <= 0) {
+                        scene.remove(h.mesh);
+                        disposeObject3D(h.mesh);
+                        bossHammers.splice(i, 1);
+                    }
+                }
+
+                // Ударные волны босса
+                for (let i = bossShockwaves.length - 1; i >= 0; i--) {
+                    const s = bossShockwaves[i];
+                    s.life -= delta;
+                    const p = 1 - s.life / s.maxLife;
+                    s.mesh.scale.setScalar(1 + p * 7);
+                    s.mesh.material.opacity = Math.max(0, (1 - p) * 0.85);
+                    if (s.life <= 0) {
+                        scene.remove(s.mesh);
+                        disposeObject3D(s.mesh);
+                        bossShockwaves.splice(i, 1);
+                    }
+                }
+
+                // Брошенные игроком молотки
+                for (let i = thrownHammers.length - 1; i >= 0; i--) {
+                    const th = thrownHammers[i];
+                    th.life -= delta;
+                    th.vel.y -= 4.5 * delta;
+                    th.mesh.position.addScaledVector(th.vel, delta);
+                    th.mesh.rotation.x += th.spin.x * delta;
+                    th.mesh.rotation.y += th.spin.y * delta;
+                    th.mesh.rotation.z += th.spin.z * delta;
+                    if (boss.active && !boss.dead && boss.group) {
+                        const bc = boss.group.position.clone();
+                        bc.y += 1.8;
+                        if (th.mesh.position.distanceTo(bc) < 2.8) {
+                            damageBoss(2, 'hammer');
+                            spawnPuff(th.mesh.position, 0xff8ac4, 5);
+                            scene.remove(th.mesh);
+                            disposeObject3D(th.mesh);
+                            thrownHammers.splice(i, 1);
+                            continue;
+                        }
+                    }
+                    if (th.life <= 0) {
+                        scene.remove(th.mesh);
+                        disposeObject3D(th.mesh);
+                        thrownHammers.splice(i, 1);
+                    }
+                }
+            }
+
             if (cloudsGroup) {
                 cloudsGroup.children.forEach((c, idx) => {
                     c.position.x += (0.4 + (idx % 3) * 0.15) * delta;
@@ -1909,7 +2960,7 @@
                 });
             }
 
-            // Обновление полёта ракет и дымного следа
+            // Ракеты
             for (let i = activeRockets.length - 1; i >= 0; i--) {
                 const r = activeRockets[i];
                 const toTarget = r.target.clone().sub(r.mesh.position);
@@ -1933,19 +2984,32 @@
                     });
                 }
 
+                // Ракета с блока, попавшая в босса
+                if (r.fromBlock && boss.active && !boss.dead && boss.group) {
+                    const bc = boss.group.position.clone();
+                    bc.y += 1.8;
+                    if (r.mesh.position.distanceTo(bc) < 2.4) {
+                        scene.remove(r.mesh);
+                        disposeObject3D(r.mesh);
+                        activeRockets.splice(i, 1);
+                        triggerExplosion(bc.clone(), true);
+                        continue;
+                    }
+                }
+
                 if (dist <= step) {
                     const impactPos = r.target.clone();
                     scene.remove(r.mesh);
                     disposeObject3D(r.mesh);
                     activeRockets.splice(i, 1);
-                    triggerExplosion(impactPos);
+                    triggerExplosion(impactPos, r.fromBlock);
                 } else {
                     toTarget.normalize();
                     r.mesh.position.addScaledVector(toTarget, step);
                 }
             }
 
-            // Обновление обломков и дыма
+            // Обломки и дым
             for (let i = debrisParticles.length - 1; i >= 0; i--) {
                 const p = debrisParticles[i];
                 p.life -= delta;
@@ -1966,7 +3030,6 @@
                 }
             }
 
-            // Расширение и затухание вспышки взрыва
             if (explosionFlash) {
                 explosionFlash.scale.addScalar(delta * 26);
                 explosionFlash.material.opacity -= delta * 2.4;
@@ -1977,7 +3040,7 @@
                 }
             }
 
-            // Генерация и падение золота с неба
+            // Золото
             if (goldRainRemaining > 0) {
                 goldSpawnTimer -= delta;
                 if (goldSpawnTimer <= 0) {
@@ -2009,28 +3072,33 @@
                 }
             }
 
-            // Плавный переход цветов в тёплую гамму и пар из дома ("КОЧ")
+            // КОЧ
             const isWarm = kochTimer > 0;
             if (isWarm) {
                 kochTimer = Math.max(0, kochTimer - delta);
                 kochSteamTimer -= delta;
-                if (kochSteamTimer <= 0) {
+                if (kochSteamTimer <= 0 && !(boss.active && !boss.dead)) {
                     spawnHouseSteam();
                     kochSteamTimer = 0.16;
+                }
+                if (kochBoyGroup) {
+                    const marker = kochBoyGroup.getObjectByName('questMarker');
+                    if (marker) {
+                        marker.rotation.y += delta * 2.2;
+                        marker.position.y = 2.45 + Math.sin(time * 0.005) * 0.08;
+                    }
                 }
                 if (kochBoyGroup && kochBoyRightArm) {
                     if (feedAnimTimer > 0) {
                         feedAnimTimer = Math.max(0, feedAnimTimer - delta);
                         const progress = 1 - feedAnimTimer / 2.2;
 
-                        // Фаза 1: палка подлетает ко рту
                         if (stickMesh) {
                             if (progress < 0.35) {
                                 const t = progress / 0.35;
                                 stickMesh.position.lerp(new THREE.Vector3(0, 1.95, 0.85), Math.min(1, t * 0.35));
                                 stickMesh.rotation.x = THREE.MathUtils.lerp(stickMesh.rotation.x, Math.PI / 2, 0.2);
                             } else {
-                                // Фаза 2: мальчик жуёт палку, она постепенно уменьшается
                                 const chewT = (progress - 0.35) / 0.65;
                                 stickMesh.position.set(
                                     Math.sin(time * 0.03) * 0.05,
@@ -2051,7 +3119,6 @@
                             }
                         }
 
-                        // Анимация головы и радостных прыжков мальчика
                         kochBoyGroup.position.y = 0.5 + Math.abs(Math.sin(time * 0.015)) * 0.14;
                         if (kochBoyHead) {
                             kochBoyHead.rotation.x = Math.sin(time * 0.035) * 0.22;
@@ -2079,7 +3146,6 @@
                 feedBtn.classList.remove('flex');
             }
 
-            // Обновление крошек от палки
             for (let i = feedParticles.length - 1; i >= 0; i--) {
                 const fp = feedParticles[i];
                 fp.life -= delta;
@@ -2094,18 +3160,20 @@
                 }
             }
 
-            const targetBg = new THREE.Color(isWarm ? '#f4a261' : '#6dbbf5');
-            const targetFog = new THREE.Color(isWarm ? '#f6bd60' : '#b5defa');
-            const targetSunColor = new THREE.Color(isWarm ? '#ff9e44' : '#fff5d6');
-            const targetHemiSky = new THREE.Color(isWarm ? '#ffd1a3' : '#dff2ff');
-            const targetHemiGround = new THREE.Color(isWarm ? '#c97a3c' : '#e8d3a2');
-            const targetSunDisk = new THREE.Color(isWarm ? '#ff7b29' : '#fff3a8');
+            // Цвета неба
+            const bossActive = boss.active && !boss.dead;
+            const targetBg = new THREE.Color(bossActive ? '#6b1f1a' : (isWarm ? '#f4a261' : '#6dbbf5'));
+            const targetFog = new THREE.Color(bossActive ? '#8a3a2a' : (isWarm ? '#f6bd60' : '#b5defa'));
+            const targetSunColor = new THREE.Color(bossActive ? '#ff7a4d' : (isWarm ? '#ff9e44' : '#fff5d6'));
+            const targetHemiSky = new THREE.Color(bossActive ? '#ffb08a' : (isWarm ? '#ffd1a3' : '#dff2ff'));
+            const targetHemiGround = new THREE.Color(bossActive ? '#6a2e1e' : (isWarm ? '#c97a3c' : '#e8d3a2'));
+            const targetSunDisk = new THREE.Color(bossActive ? '#ff5a2a' : (isWarm ? '#ff7b29' : '#fff3a8'));
 
             scene.background.lerp(targetBg, Math.min(1, delta * 2.5));
             scene.fog.color.lerp(targetFog, Math.min(1, delta * 2.5));
             if (sunLightRef) {
                 sunLightRef.color.lerp(targetSunColor, Math.min(1, delta * 2.5));
-                sunLightRef.intensity = THREE.MathUtils.lerp(sunLightRef.intensity, isWarm ? 1.55 : 1.25, Math.min(1, delta * 2.5));
+                sunLightRef.intensity = THREE.MathUtils.lerp(sunLightRef.intensity, bossActive ? 1.65 : (isWarm ? 1.55 : 1.25), Math.min(1, delta * 2.5));
             }
             if (hemiLightRef) {
                 hemiLightRef.color.lerp(targetHemiSky, Math.min(1, delta * 2.5));
@@ -2116,7 +3184,7 @@
             }
             renderer.toneMappingExposure = THREE.MathUtils.lerp(
                 renderer.toneMappingExposure,
-                isWarm ? 1.22 : 1.1,
+                bossActive ? 1.2 : (isWarm ? 1.22 : 1.1),
                 Math.min(1, delta * 2.5)
             );
 
