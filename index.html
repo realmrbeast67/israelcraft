@@ -146,6 +146,43 @@
             transform: scale(1.12);
             box-shadow: 0 0 12px rgba(0, 56, 184, 0.6);
         }
+        /* Компактная полоса босса на телефонах, чтобы не закрывать обзор */
+        @media (max-width: 640px) {
+            #boss-bar {
+                top: calc(3.35rem + env(safe-area-inset-top)) !important;
+                width: min(42vw, 156px) !important;
+                max-width: 156px;
+            }
+            #boss-bar > div {
+                padding: 0.28rem 0.48rem !important;
+                border-width: 1px !important;
+                border-radius: 0.55rem !important;
+                box-shadow: 0 2px 8px rgba(0,0,0,.28) !important;
+            }
+            #boss-bar .flex {
+                font-size: 8px !important;
+                line-height: 1.1 !important;
+                margin-bottom: 0.18rem !important;
+            }
+            #boss-bar .w-full.h-3 {
+                height: 5px !important;
+                border-width: 0 !important;
+            }
+        }
+        @media (max-width: 380px) {
+            #boss-bar { width: 132px !important; }
+            #boss-bar > div { padding: 0.22rem 0.38rem !important; }
+        }
+        @media (max-height: 520px) and (orientation: landscape) {
+            #boss-bar {
+                top: calc(0.35rem + env(safe-area-inset-top)) !important;
+                width: 132px !important;
+            }
+            #boss-bar > div { padding: 0.22rem 0.4rem !important; }
+            #boss-bar .flex { font-size: 8px !important; margin-bottom: 0.15rem !important; }
+            #boss-bar .w-full.h-3 { height: 5px !important; }
+        }
+
         @media (max-height: 520px) and (orientation: landscape) {
             #top-bar {
                 top: 0.35rem;
@@ -314,7 +351,7 @@
     <div id="boss-bar" class="fixed top-28 sm:top-20 left-1/2 -translate-x-1/2 z-30 hidden" style="width:min(92vw,460px);">
         <div class="bg-black/60 backdrop-blur-md border-2 border-rose-400/80 rounded-2xl px-4 py-2 shadow-2xl">
             <div class="flex items-center justify-between text-white font-black text-xs mb-1">
-                <span>ДИКТАТОР</span>
+                <span>АДОЛЬФ ГИТЛЕР</span>
                 <span id="boss-hp-text">50 / 50</span>
             </div>
             <div class="w-full h-3 bg-slate-900/80 rounded-full overflow-hidden border border-rose-300/40">
@@ -411,13 +448,13 @@
     <!-- Нижняя панель: счётчик сахара, хотбар, счётчик молотков -->
     <div id="bottom-hud" class="fixed bottom-4 left-1/2 -translate-x-1/2 flex items-end gap-2 sm:gap-3 z-20 pointer-events-none max-w-[calc(100vw-1rem)]">
         <div id="sugar-counter" class="hidden bg-white/90 backdrop-blur-md border-2 border-amber-500/70 rounded-xl px-3 py-2 shadow-lg text-xs font-extrabold text-slate-800 items-center gap-1 whitespace-nowrap">
-            <span>🍬 Сахар:</span>
+            <span>Героин:</span>
             <span id="sugar-count-text">0/0</span>
         </div>
         <div id="hotbar" class="flex gap-2 bg-white/80 backdrop-blur-md p-2 rounded-2xl border-2 border-[#0038b8]/60 shadow-xl pointer-events-auto">
         </div>
         <div id="hammer-counter" class="hidden bg-white/90 backdrop-blur-md border-2 border-pink-500/70 rounded-xl px-3 py-2 shadow-lg text-xs font-extrabold text-slate-800 items-center gap-1 whitespace-nowrap">
-            <span>🔨 Молотки:</span>
+            <span>Дилдаки:</span>
             <span id="hammer-count-text">0</span>
         </div>
     </div>
@@ -569,7 +606,7 @@
         }
 
         function chatLog(text, tone = 'slate') {
-            const allowed = /Задание КОЧа:|Задание выполнено|Весь сахар собран|БИТВА С БОССОМ ДИКТАТОРОМ|БОСС ПОВЕРЖЕН/.test(text);
+            const allowed = /Задание КОЧа:|Задание выполнено|Весь героин собран|БИТВА С БОССОМ ГИТЛЕРОМ|БОСС ПОВЕРЖЕН/.test(text);
             if (!allowed) return;
             const box = document.getElementById('chat-box');
             if (!box) return;
@@ -781,8 +818,8 @@
             sugarTripTimer = 0;
             document.getElementById('purple-vision')?.classList.remove('active');
             spawnSugarQuest();
-            chatLog('📜 Задание КОЧа: собери рассыпанный сахар и принеси его КОЧу!', 'blue');
-            showToast('Задание: собери сахар!');
+            chatLog('📜 Задание КОЧа: собери рассыпанный героин и принеси его КОЧу!', 'blue');
+            showToast('Задание: собери героин!');
             kochTimer = Math.max(kochTimer, 30);
             updateSugarUI();
         }
@@ -844,13 +881,14 @@
             g.add(handle, head, band);
             g.scale.setScalar(scale);
             g.userData.isHammer = true;
+            // Молотки небольшие и многочисленные: не создаём для них карты теней.
             g.traverse(o => {
-                if (o.isMesh) o.castShadow = true;
+                if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; }
             });
             return g;
         }
         function spawnMapHammer() {
-            if (mapHammers.length >= 35) return;
+            if (mapHammers.length >= 10) return;
             let x = 0, z = 0, topY = -5;
             let tries = 0;
             do {
@@ -882,8 +920,8 @@
                 return;
             }
             if (hammersHeld <= 0) {
-                chatLog('Нет молотков! Собирай розовые молотки на карте.', 'amber');
-                showToast('Нет молотков!');
+                chatLog('Нет дилдаков! Собирай резиновые члены на карте.', 'amber');
+                showToast('Нет дилдаков!');
                 return;
             }
             hammersHeld--;
@@ -986,9 +1024,9 @@
         function startBossBattle() {
             if (questState !== 'deliver') return;
             questState = 'boss';
-            chatLog('⚔️ БИТВА С БОССОМ ДИКТАТОРОМ! Собирай розовые молотки и бросай их в него (F).', 'red');
+            chatLog('⚔️ БИТВА С БОССОМ ГИТЛЕРОМ! Собирай резиновые члены и бросай их в него (F).', 'red');
             chatLog('🛡️ Ты бессмертен! Ракеты и атаки босса не наносят урона.', 'emerald');
-            showToast('Босс: Диктатор!');
+            showToast('Босс: Гитлер!');
             if (kochBoyGroup) {
                 scene.remove(kochBoyGroup);
                 kochBoyGroup = null;
@@ -1021,7 +1059,7 @@
             mt?.classList.remove('hidden');
             mt?.classList.add('flex');
             startMusic('boss');
-            for (let i = 0; i < 12; i++) spawnMapHammer();
+            for (let i = 0; i < 10; i++) spawnMapHammer();
         }
         function damageBoss(amount, source) {
             if (!boss.active || boss.dead) return;
@@ -1044,7 +1082,7 @@
             boss.hp = 0;
             updateBossBar();
             updateHammerUI();
-            chatLog('🏆 БОСС ПОВЕРЖЕН! Ты победил Диктатора!', 'emerald');
+            chatLog('🏆 БОСС ПОВЕРЖЕН! Ты победил Гитлера!', 'emerald');
             showToast('Босс повержен!');
             startMusic('calm');
             mapHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
@@ -1075,6 +1113,8 @@
             }
         }
         function setBossWalkShake(on) {
+            // Постоянная CSS-анимация canvas заметно нагружает мобильные GPU.
+            if (isTouchDevice) on = false;
             if (bossWalkShakeOn === on) return;
             bossWalkShakeOn = on;
             if (renderer?.domElement) renderer.domElement.classList.toggle('boss-walk-shake', on);
@@ -1110,7 +1150,8 @@
             ring.position.copy(boss.group.position);
             ring.position.y += 0.12;
             scene.add(ring);
-            bossShockwaves.push({ mesh: ring, life: 0.8, maxLife: 0.8 });
+            if (bossShockwaves.length < 2) bossShockwaves.push({ mesh: ring, life: 0.8, maxLife: 0.8 });
+            else { scene.remove(ring); disposeObject3D(ring); }
             const d = Math.hypot(camera.position.x - boss.group.position.x, camera.position.z - boss.group.position.z);
             if (d < 6) chatLog('💥 Босс ударил по земле!', 'red');
             boss.state = 'idle';
@@ -1123,7 +1164,7 @@
             const count = boss.hp <= 20 ? 3 : 1;
             const origin = boss.group.position.clone();
             origin.y += 2.4;
-            for (let i = 0; i < count; i++) {
+            for (let i = 0; i < count && bossHammers.length < 4; i++) {
                 const target = camera.position.clone();
                 target.x += (Math.random() - 0.5) * (count > 1 ? 4 : 1.5);
                 target.z += (Math.random() - 0.5) * (count > 1 ? 4 : 1.5);
@@ -1238,7 +1279,7 @@
                     b.walkTime += delta * 16;
                     b.carveTimer -= delta;
                     if (b.carveTimer <= 0) {
-                        b.carveTimer = 0.1;
+                        b.carveTimer = 0.24;
                         bossCarve();
                     }
                     if (Math.hypot(px - g.position.x, pz - g.position.z) < 2.2) {
@@ -1356,8 +1397,8 @@
                 }
                 startSugarQuest();
             } else if (questState === 'collect') {
-                chatLog(`🍬 Собери ещё сахар: ${sugarCollected}/${sugarTotal}`, 'amber');
-                showToast(`Собери сахар: ${sugarCollected}/${sugarTotal}`);
+                chatLog(`Собери ещё героин: ${sugarCollected}/${sugarTotal}`, 'amber');
+                showToast(`Собери героин: ${sugarCollected}/${sugarTotal}`);
             } else if (questState === 'deliver') {
                 startBossBattle();
             } else if (questState === 'boss') {
@@ -1816,7 +1857,7 @@
                 stickMesh = null;
             }
             const stickGeo = new THREE.BoxGeometry(0.12, 0.95, 0.12);
-            const stickMat = new THREE.MeshLambertMaterial({ color: 0x7c4a21 });
+            const stickMat = new THREE.MeshLambertMaterial({ color: 0xffc0cb });
             stickMesh = new THREE.Mesh(stickGeo, stickMat);
             stickMesh.position.set(0, 1.9, 2.2);
             stickMesh.rotation.set(Math.PI / 2.2, 0, 0.25);
@@ -1832,7 +1873,7 @@
             if (!kochBoyGroup) return;
             const crumb = new THREE.Mesh(
                 new THREE.BoxGeometry(0.1, 0.1, 0.1),
-                new THREE.MeshBasicMaterial({ color: Math.random() > 0.4 ? 0x92400e : 0xfbbf24 })
+                new THREE.MeshBasicMaterial({ color: Math.random() > 0.4 ? 0xffffff : 0xfffafa })
             );
             crumb.position.set(
                 kochBoyGroup.position.x + (Math.random() - 0.5) * 0.25,
@@ -2339,8 +2380,8 @@
             renderer = new THREE.WebGLRenderer({ antialias: !compactDevice, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.domElement.style.touchAction = 'none';
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactDevice ? 1.35 : 1.75));
-            renderer.shadowMap.enabled = true;
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactDevice ? 1.1 : 1.75));
+            renderer.shadowMap.enabled = !compactDevice;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
             renderer.toneMappingExposure = 1.1;
@@ -2660,7 +2701,8 @@
                     camera.updateProjectionMatrix();
                     renderer.setSize(w, h, false);
                     const compact = isTouchDevice || w < 800;
-                    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.35 : 1.75));
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.1 : 1.75));
+                    renderer.shadowMap.enabled = !compact;
                     resizeFrame = 0;
                 });
             };
@@ -2851,11 +2893,11 @@
                         }
                         updateSugarUI();
                         playGameSound('place');
-                        showToast(`🍬 Сахар: ${sugarCollected}/${sugarTotal}`);
+                        showToast(`Героин: ${sugarCollected}/${sugarTotal}`);
                         if (sugarCollected >= sugarTotal) {
                             questState = 'deliver';
-                            chatLog('🍬 Весь сахар собран! Отнеси его КОЧу (нажми на него).', 'amber');
-                            showToast('Отнеси сахар КОЧу!');
+                            chatLog('Героин собран! Отнеси его КОЧу (нажми на него).', 'amber');
+                            showToast('Отнеси героин КОЧу!');
                             updateSugarUI();
                         }
                     }
@@ -2864,9 +2906,9 @@
 
             if (boss.active && !boss.dead && !paused) {
                 boss.hammerSpawnTimer -= delta;
-                if (boss.hammerSpawnTimer <= 0 && mapHammers.length < 35) {
+                if (boss.hammerSpawnTimer <= 0 && mapHammers.length < 10) {
                     spawnMapHammer();
-                    boss.hammerSpawnTimer = 0.45;
+                    boss.hammerSpawnTimer = 0.8;
                 }
                 for (let i = mapHammers.length - 1; i >= 0; i--) {
                     const h = mapHammers[i];
