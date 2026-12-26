@@ -448,13 +448,13 @@
     <!-- Нижняя панель: счётчик сахара, хотбар, счётчик молотков -->
     <div id="bottom-hud" class="fixed bottom-4 left-1/2 -translate-x-1/2 flex items-end gap-2 sm:gap-3 z-20 pointer-events-none max-w-[calc(100vw-1rem)]">
         <div id="sugar-counter" class="hidden bg-white/90 backdrop-blur-md border-2 border-amber-500/70 rounded-xl px-3 py-2 shadow-lg text-xs font-extrabold text-slate-800 items-center gap-1 whitespace-nowrap">
-            <span>🍬 Сахар:</span>
+            <span>Героин:</span>
             <span id="sugar-count-text">0/0</span>
         </div>
         <div id="hotbar" class="flex gap-2 bg-white/80 backdrop-blur-md p-2 rounded-2xl border-2 border-[#0038b8]/60 shadow-xl pointer-events-auto">
         </div>
         <div id="hammer-counter" class="hidden bg-white/90 backdrop-blur-md border-2 border-pink-500/70 rounded-xl px-3 py-2 shadow-lg text-xs font-extrabold text-slate-800 items-center gap-1 whitespace-nowrap">
-            <span>🔨 Молотки:</span>
+            <span>Дилдаки:</span>
             <span id="hammer-count-text">0</span>
         </div>
     </div>
@@ -608,7 +608,7 @@
         }
 
         function chatLog(text, tone = 'slate') {
-            const allowed = /Задание КОЧа:|Задание выполнено|Весь сахар собран|БИТВА С БОССОМ ДИКТАТОРОМ|БОСС ПОВЕРЖЕН/.test(text);
+            const allowed = /Задание КОЧа:|Задание выполнено|Весь героин собран|БИТВА С БОССОМ ДИКТАТОРОМ|БОСС ПОВЕРЖЕН/.test(text);
             if (!allowed) return;
             const box = document.getElementById('chat-box');
             if (!box) return;
@@ -820,8 +820,8 @@
             sugarTripTimer = 0;
             document.getElementById('purple-vision')?.classList.remove('active');
             spawnSugarQuest();
-            chatLog('📜 Задание КОЧа: собери рассыпанный сахар и принеси его КОЧу!', 'blue');
-            showToast('Задание: собери сахар!');
+            chatLog('📜 Задание КОЧа: собери рассыпанный героин и принеси его КОЧу!', 'blue');
+            showToast('Задание: собери героин!');
             kochTimer = Math.max(kochTimer, 30);
             updateSugarUI();
         }
@@ -922,7 +922,7 @@
                 return;
             }
             if (hammersHeld <= 0) {
-                chatLog('Нет молотков! Собирай розовые молотки на карте.', 'amber');
+                chatLog('Нет молотков! Собирай резиновые члены на карте.', 'amber');
                 showToast('Нет молотков!');
                 return;
             }
@@ -1026,7 +1026,7 @@
         function startBossBattle() {
             if (questState !== 'deliver') return;
             questState = 'boss';
-            chatLog('⚔️ БИТВА С БОССОМ ДИКТАТОРОМ! Собирай розовые молотки и бросай их в него (F).', 'red');
+            chatLog('⚔️ БИТВА С БОССОМ ДИКТАТОРОМ! Собирай резиновые члены и бросай их в него (F).', 'red');
             chatLog('🛡️ Ты бессмертен! Ракеты и атаки босса не наносят урона.', 'emerald');
             showToast('Босс: Диктатор!');
             if (kochBoyGroup) {
@@ -1399,8 +1399,8 @@
                 }
                 startSugarQuest();
             } else if (questState === 'collect') {
-                chatLog(`🍬 Собери ещё сахар: ${sugarCollected}/${sugarTotal}`, 'amber');
-                showToast(`Собери сахар: ${sugarCollected}/${sugarTotal}`);
+                chatLog(`Собери ещё героин: ${sugarCollected}/${sugarTotal}`, 'amber');
+                showToast(`Собери героин: ${sugarCollected}/${sugarTotal}`);
             } else if (questState === 'deliver') {
                 startBossBattle();
             } else if (questState === 'boss') {
@@ -1889,7 +1889,7 @@
                 stickMesh = null;
             }
             const stickGeo = new THREE.BoxGeometry(0.12, 0.95, 0.12);
-            const stickMat = new THREE.MeshLambertMaterial({ color: 0x7c4a21 });
+            const stickMat = new THREE.MeshLambertMaterial({ color: 0xff69b4 });
             stickMesh = new THREE.Mesh(stickGeo, stickMat);
             stickMesh.position.set(0, 1.9, 2.2);
             stickMesh.rotation.set(Math.PI / 2.2, 0, 0.25);
@@ -1905,7 +1905,7 @@
             if (!kochBoyGroup) return;
             const crumb = new THREE.Mesh(
                 new THREE.BoxGeometry(0.1, 0.1, 0.1),
-                new THREE.MeshBasicMaterial({ color: Math.random() > 0.4 ? 0x92400e : 0xfbbf24 })
+                new THREE.MeshBasicMaterial({ color: Math.random() > 0.4 ? 0xffffff : 0xfffff0 })
             );
             crumb.position.set(
                 kochBoyGroup.position.x + (Math.random() - 0.5) * 0.25,
@@ -2988,11 +2988,11 @@
                         }
                         updateSugarUI();
                         playGameSound('place');
-                        showToast(`🍬 Сахар: ${sugarCollected}/${sugarTotal}`);
+                        showToast(`Героин: ${sugarCollected}/${sugarTotal}`);
                         if (sugarCollected >= sugarTotal) {
                             questState = 'deliver';
-                            chatLog('🍬 Весь сахар собран! Отнеси его КОЧу (нажми на него).', 'amber');
-                            showToast('Отнеси сахар КОЧу!');
+                            chatLog('Весь героин собран! Отнеси его КОЧу (нажми на него).', 'amber');
+                            showToast('Отнеси героин КОЧу!');
                             updateSugarUI();
                         }
                     }
