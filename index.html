@@ -351,7 +351,7 @@
     <div id="boss-bar" class="fixed top-28 sm:top-20 left-1/2 -translate-x-1/2 z-30 hidden" style="width:min(92vw,460px);">
         <div class="bg-black/60 backdrop-blur-md border-2 border-rose-400/80 rounded-2xl px-4 py-2 shadow-2xl">
             <div class="flex items-center justify-between text-white font-black text-xs mb-1">
-                <span>АДОЛЬФ ГИТЛЕР</span>
+                <span>ДИКТАТОР</span>
                 <span id="boss-hp-text">50 / 50</span>
             </div>
             <div class="w-full h-3 bg-slate-900/80 rounded-full overflow-hidden border border-rose-300/40">
@@ -448,13 +448,13 @@
     <!-- Нижняя панель: счётчик сахара, хотбар, счётчик молотков -->
     <div id="bottom-hud" class="fixed bottom-4 left-1/2 -translate-x-1/2 flex items-end gap-2 sm:gap-3 z-20 pointer-events-none max-w-[calc(100vw-1rem)]">
         <div id="sugar-counter" class="hidden bg-white/90 backdrop-blur-md border-2 border-amber-500/70 rounded-xl px-3 py-2 shadow-lg text-xs font-extrabold text-slate-800 items-center gap-1 whitespace-nowrap">
-            <span>Героин:</span>
+            <span>🍬 Сахар:</span>
             <span id="sugar-count-text">0/0</span>
         </div>
         <div id="hotbar" class="flex gap-2 bg-white/80 backdrop-blur-md p-2 rounded-2xl border-2 border-[#0038b8]/60 shadow-xl pointer-events-auto">
         </div>
         <div id="hammer-counter" class="hidden bg-white/90 backdrop-blur-md border-2 border-pink-500/70 rounded-xl px-3 py-2 shadow-lg text-xs font-extrabold text-slate-800 items-center gap-1 whitespace-nowrap">
-            <span>Дилдаки:</span>
+            <span>🔨 Молотки:</span>
             <span id="hammer-count-text">0</span>
         </div>
     </div>
@@ -467,22 +467,22 @@
         const blockGeo = new THREE.BoxGeometry(1, 1, 1);
 
         const BLOCK_TYPES = [
-            { id: 'jerusalem', name: 'Иерусалимский камень', color: '#e6d5b8', border: '#c4af89' },
-            { id: 'sand', name: 'Песок Негева', color: '#f0cf85', border: '#d4b05e' },
-            { id: 'gold', name: 'Золотой купол', color: '#f5b800', border: '#c29000', metal: true },
-            { id: 'flag', name: 'Бело-синий блок', color: '#0038b8', border: '#ffffff', isFlag: true },
-            { id: 'palestine', name: 'Блок Палестины', color: '#ffffff', border: '#111827', isPalestineFlag: true },
-            { id: 'water', name: 'Вода оазиса', color: '#2ea8e6', border: '#1a7ab0', transparent: true },
-            { id: 'wood', name: 'Ствол пальмы', color: '#7a5230', border: '#54361d' },
-            { id: 'leaf', name: 'Листва пальмы', color: '#389e3e', border: '#257029' },
+            { id: 'jerusalem', name: 'Известняк Иерусалима', color: '#e6d5b8', border: '#c4af89' },
+            { id: 'sand', name: 'Песчаник Негева', color: '#f0cf85', border: '#d4b05e' },
+            { id: 'gold', name: 'Золотой блок', color: '#f5b800', border: '#c29000', metal: true },
+            { id: 'flag', name: 'Флаг Израиля', color: '#0038b8', border: '#ffffff', isFlag: true },
+            { id: 'palestine', name: 'Флаг Палестины', color: '#ffffff', border: '#111827', isPalestineFlag: true },
+            { id: 'water', name: 'Вода', color: '#2ea8e6', border: '#1a7ab0', transparent: true },
+            { id: 'wood', name: 'Древесина пальмы', color: '#7a5230', border: '#54361d' },
+            { id: 'leaf', name: 'Листья пальмы', color: '#389e3e', border: '#257029' },
             { id: 'basalt', name: 'Базальт', color: '#475569', border: '#1e293b' },
             { id: 'marble', name: 'Мрамор', color: '#f8fafc', border: '#cbd5e1' },
-            { id: 'olive', name: 'Оливковый камень', color: '#65a30d', border: '#3f6212' },
+            { id: 'olive', name: 'Оливковый блок', color: '#65a30d', border: '#3f6212' },
             { id: 'terracotta', name: 'Терракота', color: '#c2410c', border: '#7c2d12' },
             { id: 'glass', name: 'Стекло', color: '#bae6fd', border: '#7dd3fc', transparent: true },
             { id: 'koch_block', name: 'Блок КОЧ', color: '#ea580c', border: '#fed7aa', special: 'koch', badge: '♨️' },
             { id: 'gold_block', name: 'Блок ГОЛДА', color: '#facc15', border: '#fef08a', special: 'gold', badge: '🪙' },
-            { id: 'strike_block', name: 'Блок Ракетный удар', color: '#dc2626', border: '#fecaca', special: 'strike', badge: '🚀' }
+            { id: 'strike_block', name: 'Блок ракетного удара', color: '#dc2626', border: '#fecaca', special: 'strike', badge: '🚀' }
         ];
         const materials = {};
         let hotbarSlots = [
@@ -570,6 +570,8 @@
         let joyX = 0;
         let joyY = 0;
         let mobileCrouchHeld = false;
+        // Визуальное опускание камеры при Shift; физическая позиция и хитбокс игрока не меняются.
+        let crouchCameraOffset = 0;
         let cloudsGroup = null;
         let rollHighlightMesh = null;
         const activeRockets = [];
@@ -606,7 +608,7 @@
         }
 
         function chatLog(text, tone = 'slate') {
-            const allowed = /Задание КОЧа:|Задание выполнено|Весь героин собран|БИТВА С БОССОМ ГИТЛЕРОМ|БОСС ПОВЕРЖЕН/.test(text);
+            const allowed = /Задание КОЧа:|Задание выполнено|Весь сахар собран|БИТВА С БОССОМ ДИКТАТОРОМ|БОСС ПОВЕРЖЕН/.test(text);
             if (!allowed) return;
             const box = document.getElementById('chat-box');
             if (!box) return;
@@ -818,8 +820,8 @@
             sugarTripTimer = 0;
             document.getElementById('purple-vision')?.classList.remove('active');
             spawnSugarQuest();
-            chatLog('📜 Задание КОЧа: собери рассыпанный героин и принеси его КОЧу!', 'blue');
-            showToast('Задание: собери героин!');
+            chatLog('📜 Задание КОЧа: собери рассыпанный сахар и принеси его КОЧу!', 'blue');
+            showToast('Задание: собери сахар!');
             kochTimer = Math.max(kochTimer, 30);
             updateSugarUI();
         }
@@ -920,8 +922,8 @@
                 return;
             }
             if (hammersHeld <= 0) {
-                chatLog('Нет дилдаков! Собирай резиновые члены на карте.', 'amber');
-                showToast('Нет дилдаков!');
+                chatLog('Нет молотков! Собирай розовые молотки на карте.', 'amber');
+                showToast('Нет молотков!');
                 return;
             }
             hammersHeld--;
@@ -1024,9 +1026,9 @@
         function startBossBattle() {
             if (questState !== 'deliver') return;
             questState = 'boss';
-            chatLog('⚔️ БИТВА С БОССОМ ГИТЛЕРОМ! Собирай резиновые члены и бросай их в него (F).', 'red');
+            chatLog('⚔️ БИТВА С БОССОМ ДИКТАТОРОМ! Собирай розовые молотки и бросай их в него (F).', 'red');
             chatLog('🛡️ Ты бессмертен! Ракеты и атаки босса не наносят урона.', 'emerald');
-            showToast('Босс: Гитлер!');
+            showToast('Босс: Диктатор!');
             if (kochBoyGroup) {
                 scene.remove(kochBoyGroup);
                 kochBoyGroup = null;
@@ -1082,7 +1084,7 @@
             boss.hp = 0;
             updateBossBar();
             updateHammerUI();
-            chatLog('🏆 БОСС ПОВЕРЖЕН! Ты победил Гитлера!', 'emerald');
+            chatLog('🏆 БОСС ПОВЕРЖЕН! Ты победил Диктатора!', 'emerald');
             showToast('Босс повержен!');
             startMusic('calm');
             mapHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
@@ -1397,8 +1399,8 @@
                 }
                 startSugarQuest();
             } else if (questState === 'collect') {
-                chatLog(`Собери ещё героин: ${sugarCollected}/${sugarTotal}`, 'amber');
-                showToast(`Собери героин: ${sugarCollected}/${sugarTotal}`);
+                chatLog(`🍬 Собери ещё сахар: ${sugarCollected}/${sugarTotal}`, 'amber');
+                showToast(`Собери сахар: ${sugarCollected}/${sugarTotal}`);
             } else if (questState === 'deliver') {
                 startBossBattle();
             } else if (questState === 'boss') {
@@ -1411,49 +1413,79 @@
         // Генерация текстур блоков через Canvas
         function createBlockTexture(type) {
             const canvas = document.createElement('canvas');
-            canvas.width = 64;
-            canvas.height = 64;
+            canvas.width = 128;
+            canvas.height = 128;
             const ctx = canvas.getContext('2d');
-
-            ctx.fillStyle = type.color;
-            ctx.fillRect(0, 0, 64, 64);
+            const base = type.color;
+            ctx.fillStyle = base;
+            ctx.fillRect(0, 0, 128, 128);
 
             if (type.isPalestineFlag) {
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, 64, 64);
-                ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, 64, 21);
-                ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 21, 64, 22);
-                ctx.fillStyle = '#15803d'; ctx.fillRect(0, 43, 64, 21);
-                ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(25, 32); ctx.lineTo(0, 64); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#111827'; ctx.fillRect(0, 0, 128, 42);
+                ctx.fillStyle = '#fff'; ctx.fillRect(0, 43, 128, 42);
+                ctx.fillStyle = '#15803d'; ctx.fillRect(0, 86, 128, 42);
+                ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(50, 64); ctx.lineTo(0, 128); ctx.closePath(); ctx.fill();
             } else if (type.isFlag) {
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, 64, 64);
-                ctx.fillStyle = '#0038b8';
-                ctx.fillRect(0, 8, 64, 10);
-                ctx.fillRect(0, 46, 64, 10);
-                ctx.strokeStyle = '#0038b8';
-                ctx.lineWidth = 3;
-                ctx.beginPath();
-                ctx.moveTo(32, 21); ctx.lineTo(42, 38); ctx.lineTo(22, 38); ctx.closePath();
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.moveTo(32, 43); ctx.lineTo(22, 26); ctx.lineTo(42, 26); ctx.closePath();
-                ctx.stroke();
+                ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, 128, 128);
+                ctx.fillStyle = '#0038b8'; ctx.fillRect(0, 16, 128, 17); ctx.fillRect(0, 95, 128, 17);
+                ctx.strokeStyle = '#0038b8'; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.moveTo(64, 42); ctx.lineTo(82, 77); ctx.lineTo(46, 77); ctx.closePath(); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(64, 86); ctx.lineTo(46, 51); ctx.lineTo(82, 51); ctx.closePath(); ctx.stroke();
             } else {
-                for (let i = 0; i < 160; i++) {
-                    const x = Math.random() * 64;
-                    const y = Math.random() * 64;
-                    const s = 2 + Math.random() * 4;
-                    ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
-                    ctx.fillRect(x, y, s, s);
+                // Мелкая фактура и индивидуальный рисунок для каждого материала.
+                let seed = 0;
+                for (const ch of type.id) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+                const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+                const stoneLike = ['jerusalem','basalt','marble','olive','terracotta'].includes(type.id);
+                for (let i = 0; i < (type.id === 'water' || type.id === 'glass' ? 100 : 420); i++) {
+                    const x = rand() * 128, y = rand() * 128;
+                    const size = 1 + rand() * (stoneLike ? 8 : 5);
+                    ctx.fillStyle = rand() > 0.48 ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.12)';
+                    ctx.fillRect(x, y, size, Math.max(1, size * (0.35 + rand())));
                 }
-                ctx.strokeStyle = type.border;
-                ctx.lineWidth = 4;
-                ctx.strokeRect(0, 0, 64, 64);
+                if (type.id === 'jerusalem' || type.id === 'marble') {
+                    ctx.strokeStyle = type.id === 'marble' ? 'rgba(100,116,139,.28)' : 'rgba(120,85,48,.22)';
+                    ctx.lineWidth = 2;
+                    for (let i = 0; i < 5; i++) {
+                        const y = 18 + i * 24 + rand() * 8;
+                        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(128, y + (rand() - .5) * 9); ctx.stroke();
+                    }
+                    if (type.id === 'marble') {
+                        ctx.strokeStyle = 'rgba(100,116,139,.22)'; ctx.lineWidth = 1.5;
+                        ctx.beginPath(); ctx.moveTo(8, 0); ctx.bezierCurveTo(40, 35, 18, 75, 74, 128); ctx.stroke();
+                    }
+                } else if (type.id === 'sand') {
+                    ctx.fillStyle = 'rgba(255,255,255,.16)';
+                    for (let i = 0; i < 18; i++) { ctx.beginPath(); ctx.arc(rand()*128, rand()*128, 2+rand()*5, 0, Math.PI*2); ctx.fill(); }
+                } else if (type.id === 'wood') {
+                    ctx.strokeStyle = 'rgba(45,25,12,.32)'; ctx.lineWidth = 5;
+                    for (let x = 14; x < 128; x += 27) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x + (rand()-0.5)*12,128); ctx.stroke(); }
+                } else if (type.id === 'leaf') {
+                    ctx.strokeStyle = 'rgba(15,80,25,.45)'; ctx.lineWidth = 2;
+                    for (let i = 0; i < 9; i++) { const x=rand()*128, y=rand()*128; ctx.beginPath(); ctx.moveTo(x-12,y+10); ctx.quadraticCurveTo(x,y-16,x+15,y-8); ctx.stroke(); }
+                } else if (type.id === 'water') {
+                    ctx.strokeStyle = 'rgba(220,250,255,.38)'; ctx.lineWidth = 3;
+                    for (let y=12; y<128; y+=24) { ctx.beginPath(); ctx.moveTo(0,y); ctx.quadraticCurveTo(32,y-8,64,y); ctx.quadraticCurveTo(96,y+8,128,y); ctx.stroke(); }
+                } else if (type.id === 'glass') {
+                    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3;
+                    ctx.strokeRect(8,8,112,112); ctx.beginPath(); ctx.moveTo(18,108); ctx.lineTo(108,18); ctx.stroke();
+                } else if (type.id === 'gold' || type.id === 'gold_block') {
+                    ctx.strokeStyle = 'rgba(255,255,220,.45)'; ctx.lineWidth = 3;
+                    for (let i=0;i<5;i++) { ctx.beginPath(); ctx.moveTo(i*32-20,128); ctx.lineTo(i*32+30,0); ctx.stroke(); }
+                } else if (type.id === 'basalt') {
+                    ctx.strokeStyle = 'rgba(15,23,42,.35)'; ctx.lineWidth = 2;
+                    for (let i=0;i<8;i++) { const x=rand()*128,y=rand()*128; ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x+12+rand()*20,y-8-rand()*16); ctx.stroke(); }
+                }
+                ctx.strokeStyle = type.border || 'rgba(0,0,0,.2)';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(1.5, 1.5, 125, 125);
             }
-
             const tex = new THREE.CanvasTexture(canvas);
             tex.magFilter = THREE.NearestFilter;
+            tex.minFilter = THREE.NearestMipmapLinearFilter;
+            tex.generateMipmaps = true;
+            tex.anisotropy = Math.min(4, renderer?.capabilities?.getMaxAnisotropy?.() || 1);
+            tex.needsUpdate = true;
             return tex;
         }
 
@@ -1857,7 +1889,7 @@
                 stickMesh = null;
             }
             const stickGeo = new THREE.BoxGeometry(0.12, 0.95, 0.12);
-            const stickMat = new THREE.MeshLambertMaterial({ color: 0xffc0cb });
+            const stickMat = new THREE.MeshLambertMaterial({ color: 0x7c4a21 });
             stickMesh = new THREE.Mesh(stickGeo, stickMat);
             stickMesh.position.set(0, 1.9, 2.2);
             stickMesh.rotation.set(Math.PI / 2.2, 0, 0.25);
@@ -1873,7 +1905,7 @@
             if (!kochBoyGroup) return;
             const crumb = new THREE.Mesh(
                 new THREE.BoxGeometry(0.1, 0.1, 0.1),
-                new THREE.MeshBasicMaterial({ color: Math.random() > 0.4 ? 0xffffff : 0xfffafa })
+                new THREE.MeshBasicMaterial({ color: Math.random() > 0.4 ? 0x92400e : 0xfbbf24 })
             );
             crumb.position.set(
                 kochBoyGroup.position.x + (Math.random() - 0.5) * 0.25,
@@ -2564,6 +2596,8 @@
             let mobileActionTimer = null;
             let mobileHoldTriggered = false;
             let mobileStartX = 0, mobileStartY = 0;
+            let mobileStartTime = 0;
+            let mobileLookMoved = false;
             renderer.domElement.addEventListener('touchstart', (e) => {
                 if (e.cancelable) e.preventDefault();
                 for (let i = 0; i < e.changedTouches.length; i++) {
@@ -2572,13 +2606,15 @@
                         lookTouchId = t.identifier;
                         lastTouchX = mobileStartX = t.clientX;
                         lastTouchY = mobileStartY = t.clientY;
+                        mobileStartTime = performance.now();
+                        mobileLookMoved = false;
                         mobileHoldTriggered = false;
                         breakingTarget = getTargetIntersection()?.object || null;
                         breakingProgress = 0;
                         if (!isMenuOpen && !isInventoryOpen) mobileActionTimer = setTimeout(() => {
                             mobileHoldTriggered = true;
                             breakBlock();
-                        }, 320);
+                        }, 420);
                     }
                 }
             }, { passive: false });
@@ -2588,9 +2624,13 @@
                     if (t.identifier === lookTouchId) {
                         const dx = t.clientX - lastTouchX;
                         const dy = t.clientY - lastTouchY;
-                        if (Math.hypot(t.clientX - mobileStartX, t.clientY - mobileStartY) > 12 && mobileActionTimer) {
-                            clearTimeout(mobileActionTimer);
-                            mobileActionTimer = null;
+                        // Любое заметное движение пальца считается жестом камеры, а не кликом по блоку.
+                        if (Math.hypot(t.clientX - mobileStartX, t.clientY - mobileStartY) > 7) {
+                            mobileLookMoved = true;
+                            if (mobileActionTimer) {
+                                clearTimeout(mobileActionTimer);
+                                mobileActionTimer = null;
+                            }
                         }
                         lastTouchX = t.clientX;
                         lastTouchY = t.clientY;
@@ -2608,9 +2648,12 @@
                         if (mobileActionTimer) {
                             clearTimeout(mobileActionTimer);
                             mobileActionTimer = null;
-                            if (!mobileHoldTriggered && !isMenuOpen && !isInventoryOpen) placeBlock();
+                            const tapDuration = performance.now() - mobileStartTime;
+                            // Установка только коротким неподвижным тапом. Свайп камеры никогда не ставит блок.
+                            if (!mobileHoldTriggered && !mobileLookMoved && tapDuration < 280 && !isMenuOpen && !isInventoryOpen) placeBlock();
                         }
                         lookTouchId = null;
+                        mobileLookMoved = false;
                         if (breakingTarget && blocks.includes(breakingTarget)) breakingTarget.scale.setScalar(1);
                         breakingTarget = null;
                         breakingProgress = 0;
@@ -2752,23 +2795,32 @@
                 }
             }
 
-            velocity.lerp(targetVel, Math.min(1, delta * 12));
+            // Более отзывчивый разгон и мягкое торможение, без резких рывков на сенсорном стике.
+            const movingInput = targetVel.lengthSq() > 0.001;
+            velocity.lerp(targetVel, Math.min(1, delta * (movingInput ? 18 : 24)));
 
             const playerRadius = 0.3;
-            const collidesAt = (x, z) => {
-                const feet = camera.position.y - 1.6, head = camera.position.y + 0.2;
-                const minX = Math.floor(x - playerRadius - 0.5) + 1;
-                const maxX = Math.ceil(x + playerRadius + 0.5) - 1;
-                const minZ = Math.floor(z - playerRadius - 0.5) + 1;
-                const maxZ = Math.ceil(z + playerRadius + 0.5) - 1;
-                const minY = Math.floor(feet - 0.5) + 1;
-                const maxY = Math.ceil(head + 0.5) - 1;
+            const collidesAt = (x, z, feetOverride = null) => {
+                // Проверяем реальное пересечение AABB игрока с блоками.
+                // Нижняя и верхняя границы не включают поверхность, на которой стоит игрок.
+                const feet = feetOverride === null ? camera.position.y - 1.6 : feetOverride;
+                const bodyBottom = feet + 0.045;
+                const bodyTop = feet + 1.78;
+                const minX = Math.floor(x - playerRadius - 0.5);
+                const maxX = Math.ceil(x + playerRadius + 0.5);
+                const minZ = Math.floor(z - playerRadius - 0.5);
+                const maxZ = Math.ceil(z + playerRadius + 0.5);
+                const minY = Math.floor(bodyBottom - 0.5);
+                const maxY = Math.ceil(bodyTop + 0.5);
                 for (let bx = minX; bx <= maxX; bx++) {
                     for (let bz = minZ; bz <= maxZ; bz++) {
                         for (let by = minY; by <= maxY; by++) {
                             const b = blockMap.get(keyFor(bx, by, bz));
-                            if (b && x + playerRadius > bx - 0.5 && x - playerRadius < bx + 0.5 &&
-                                z + playerRadius > bz - 0.5 && z - playerRadius < bz + 0.5) return true;
+                            if (!b || b.userData?.typeId === 'water') continue;
+                            const overlapsX = x + playerRadius > bx - 0.5 && x - playerRadius < bx + 0.5;
+                            const overlapsZ = z + playerRadius > bz - 0.5 && z - playerRadius < bz + 0.5;
+                            const overlapsY = bodyTop > by - 0.5 && bodyBottom < by + 0.5;
+                            if (overlapsX && overlapsZ && overlapsY) return true;
                         }
                     }
                 }
@@ -2789,10 +2841,53 @@
                 }
                 return false;
             };
+            // Автоподъём: игрок может плавно проходить по ступеням из блоков
+            // высотой до одного блока, не упираясь в вертикальную грань.
+            const tryStepUp = (x, z) => {
+                if (!isGrounded || isCrouching || verticalVelocity > 0.1) return false;
+                const feet = camera.position.y - 1.6;
+                const minX = Math.floor(x - playerRadius - 0.5);
+                const maxX = Math.ceil(x + playerRadius + 0.5);
+                const minZ = Math.floor(z - playerRadius - 0.5);
+                const maxZ = Math.ceil(z + playerRadius + 0.5);
+                let bestTop = -Infinity;
+                // Ищем верхние поверхности блоков непосредственно под будущей позицией.
+                for (let bx = minX; bx <= maxX; bx++) {
+                    for (let bz = minZ; bz <= maxZ; bz++) {
+                        if (!(x + playerRadius > bx - 0.5 && x - playerRadius < bx + 0.5 &&
+                              z + playerRadius > bz - 0.5 && z - playerRadius < bz + 0.5)) continue;
+                        for (let by = Math.floor(feet - 0.5); by <= Math.ceil(feet + 1.55); by++) {
+                            const block = blockMap.get(keyFor(bx, by, bz));
+                            if (!block || block.userData?.typeId === 'water') continue;
+                            const top = by + 0.5;
+                            const rise = top - feet;
+                            if (rise > 0.06 && rise <= 1.01 && top > bestTop) bestTop = top;
+                        }
+                    }
+                }
+                if (bestTop === -Infinity || collidesAt(x, z, bestTop + 0.025)) return false;
+                camera.position.y = bestTop + 1.6;
+                verticalVelocity = 0;
+                isGrounded = true;
+                return true;
+            };
+
             const nextX = camera.position.x + velocity.x * delta;
-            if (!collidesAt(nextX, camera.position.z) && !(isCrouching && isGrounded && !hasSupportAt(nextX, camera.position.z))) camera.position.x = nextX; else velocity.x = 0;
+            if (!collidesAt(nextX, camera.position.z) && !(isCrouching && isGrounded && !hasSupportAt(nextX, camera.position.z))) {
+                camera.position.x = nextX;
+            } else if (tryStepUp(nextX, camera.position.z)) {
+                camera.position.x = nextX;
+            } else {
+                velocity.x = 0;
+            }
             const nextZ = camera.position.z + velocity.z * delta;
-            if (!collidesAt(camera.position.x, nextZ) && !(isCrouching && isGrounded && !hasSupportAt(camera.position.x, nextZ))) camera.position.z = nextZ; else velocity.z = 0;
+            if (!collidesAt(camera.position.x, nextZ) && !(isCrouching && isGrounded && !hasSupportAt(camera.position.x, nextZ))) {
+                camera.position.z = nextZ;
+            } else if (tryStepUp(camera.position.x, nextZ)) {
+                camera.position.z = nextZ;
+            } else {
+                velocity.z = 0;
+            }
 
             const previousFeetY = camera.position.y - 1.6;
             if (jumpQueued && isGrounded && !paused) {
@@ -2893,11 +2988,11 @@
                         }
                         updateSugarUI();
                         playGameSound('place');
-                        showToast(`Героин: ${sugarCollected}/${sugarTotal}`);
+                        showToast(`🍬 Сахар: ${sugarCollected}/${sugarTotal}`);
                         if (sugarCollected >= sugarTotal) {
                             questState = 'deliver';
-                            chatLog('Героин собран! Отнеси его КОЧу (нажми на него).', 'amber');
-                            showToast('Отнеси героин КОЧу!');
+                            chatLog('🍬 Весь сахар собран! Отнеси его КОЧу (нажми на него).', 'amber');
+                            showToast('Отнеси сахар КОЧу!');
                             updateSugarUI();
                         }
                     }
@@ -3273,7 +3368,15 @@
                 rollHighlightMesh.visible = false;
             }
 
+            // Камера визуально опускается при Shift, но camera.position.y для физики,
+            // столкновений, прыжков и размещения блоков остаётся неизменной.
+            const desiredCrouchOffset = isCrouching ? 0.38 : 0;
+            crouchCameraOffset = THREE.MathUtils.damp(crouchCameraOffset, desiredCrouchOffset, 14, delta);
+            camera.position.y -= crouchCameraOffset;
+            camera.updateMatrixWorld(true);
             renderer.render(scene, camera);
+            camera.position.y += crouchCameraOffset;
+            camera.updateMatrixWorld(true);
         }
 
         window.onload = init;
