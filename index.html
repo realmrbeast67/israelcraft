@@ -173,17 +173,17 @@
                 height: 2.5rem;
             }
             #mobile-controls {
-                bottom: 0.75rem;
-                left: 1rem;
-                right: 1rem;
+                bottom: calc(3.8rem + env(safe-area-inset-bottom));
+                left: max(0.5rem, env(safe-area-inset-left));
+                right: max(0.5rem, env(safe-area-inset-right));
             }
             #joystick-zone {
-                width: 96px;
-                height: 96px;
+                width: 78px;
+                height: 78px;
             }
             #joystick-knob {
-                width: 40px;
-                height: 40px;
+                width: 34px;
+                height: 34px;
             }
             .mob-action-btn {
                 height: 2.4rem !important;
@@ -238,18 +238,19 @@
                 flex-shrink: 0;
             }
             #mobile-controls {
-                bottom: 4.5rem;
-                left: 0.75rem;
-                right: 0.75rem;
+                bottom: calc(6.25rem + env(safe-area-inset-bottom));
+                left: max(0.65rem, env(safe-area-inset-left));
+                right: max(0.65rem, env(safe-area-inset-right));
+                align-items: flex-end;
             }
-            #joystick-zone {
-                width: 96px;
-                height: 96px;
-            }
-            #joystick-knob {
-                width: 40px;
-                height: 40px;
-            }
+            #joystick-zone { width: clamp(76px, 21vw, 96px); height: clamp(76px, 21vw, 96px); }
+            #joystick-knob { width: 38px; height: 38px; }
+            #mobile-controls .mob-action-btn, #mobile-controls button { touch-action: none; }
+            #mobile-controls > div:last-child { gap: 0.45rem; }
+            #mobile-controls button { min-width: 48px; min-height: 48px; }
+            #bottom-hud { bottom: calc(0.35rem + env(safe-area-inset-bottom)); }
+            #top-bar { padding-top: env(safe-area-inset-top); }
+            #selected-block-name { bottom: calc(4.6rem + env(safe-area-inset-bottom)); }
         }
     </style>
 </head>
@@ -314,7 +315,7 @@
         <div class="bg-black/60 backdrop-blur-md border-2 border-rose-400/80 rounded-2xl px-4 py-2 shadow-2xl">
             <div class="flex items-center justify-between text-white font-black text-xs mb-1">
                 <span>ДИКТАТОР</span>
-                <span id="boss-hp-text">40 / 40</span>
+                <span id="boss-hp-text">50 / 50</span>
             </div>
             <div class="w-full h-3 bg-slate-900/80 rounded-full overflow-hidden border border-rose-300/40">
                 <div id="boss-hp-fill" class="h-full bg-gradient-to-r from-rose-500 via-red-500 to-orange-400 transition-all duration-200" style="width:100%"></div>
@@ -490,8 +491,8 @@
             active: false,
             dead: false,
             group: null,
-            hp: 40,
-            maxHp: 40,
+            hp: 50,
+            maxHp: 50,
             state: 'idle',
             timer: 0,
             attackCooldown: 0,
@@ -545,6 +546,7 @@
         let kochBannerTimeout = null;
         let sugarTripTimer = 0;
         let sugarTripDuration = 5;
+        let sugarTripTriggered = false;
         let sugarFallStartY = 0;
         let sugarFallStartRoll = 0;
 
@@ -775,6 +777,9 @@
         function startSugarQuest() {
             if (questState !== 'none') return;
             questState = 'collect';
+            sugarTripTriggered = false;
+            sugarTripTimer = 0;
+            document.getElementById('purple-vision')?.classList.remove('active');
             spawnSugarQuest();
             chatLog('📜 Задание КОЧа: собери рассыпанный сахар и принеси его КОЧу!', 'blue');
             showToast('Задание: собери сахар!');
@@ -966,7 +971,7 @@
             boss.userData = g.userData;
             boss.active = true;
             boss.dead = false;
-            boss.hp = boss.maxHp = 40;
+            boss.hp = boss.maxHp = 50;
             boss.state = 'idle';
             boss.timer = 0;
             boss.attackCooldown = 2.2;
@@ -1297,6 +1302,9 @@
             questState = 'none';
             sugarCollected = 0;
             sugarTotal = 0;
+            sugarTripTriggered = false;
+            sugarTripTimer = 0;
+            document.getElementById('purple-vision')?.classList.remove('active');
             sugarItems.forEach(s => { scene.remove(s.mesh); disposeObject3D(s.mesh); });
             sugarItems.length = 0;
             mapHammers.forEach(h => { scene.remove(h.mesh); disposeObject3D(h.mesh); });
@@ -1314,7 +1322,7 @@
             boss.active = false;
             boss.dead = false;
             boss.group = null;
-            boss.hp = boss.maxHp = 40;
+            boss.hp = boss.maxHp = 50;
             boss.state = 'idle';
             boss.userData = null;
             hammersHeld = 0;
@@ -2327,10 +2335,11 @@
             camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 180);
             camera.position.set(12, 2.1, 13);
 
-            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            const compactDevice = isTouchDevice || window.innerWidth < 800;
+            renderer = new THREE.WebGLRenderer({ antialias: !compactDevice, powerPreference: 'high-performance' });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.domElement.style.touchAction = 'none';
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compactDevice ? 1.35 : 1.75));
             renderer.shadowMap.enabled = true;
             renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2345,8 +2354,8 @@
             sunLightRef = sunLight;
             sunLight.position.set(22, 38, 16);
             sunLight.castShadow = true;
-            sunLight.shadow.mapSize.width = 2048;
-            sunLight.shadow.mapSize.height = 2048;
+            sunLight.shadow.mapSize.width = compactDevice ? 768 : 1536;
+            sunLight.shadow.mapSize.height = compactDevice ? 768 : 1536;
             sunLight.shadow.bias = -0.0005;
             sunLight.shadow.camera.near = 5;
             sunLight.shadow.camera.far = 100;
@@ -2641,13 +2650,23 @@
             joyZone.addEventListener('touchend', resetJoystick);
             joyZone.addEventListener('touchcancel', resetJoystick);
 
+            let resizeFrame = 0;
             const handleResize = () => {
-                camera.aspect = window.innerWidth / window.innerHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(window.innerWidth, window.innerHeight);
+                if (resizeFrame) cancelAnimationFrame(resizeFrame);
+                resizeFrame = requestAnimationFrame(() => {
+                    const w = Math.max(1, window.innerWidth);
+                    const h = Math.max(1, window.innerHeight);
+                    camera.aspect = w / h;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(w, h, false);
+                    const compact = isTouchDevice || w < 800;
+                    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, compact ? 1.35 : 1.75));
+                    resizeFrame = 0;
+                });
             };
-            window.addEventListener('resize', handleResize);
-            window.addEventListener('orientationchange', () => setTimeout(handleResize, 150));
+            window.addEventListener('resize', handleResize, { passive: true });
+            window.addEventListener('orientationchange', () => setTimeout(handleResize, 120), { passive: true });
+            if (window.visualViewport) window.visualViewport.addEventListener('resize', handleResize, { passive: true });
         }
 
         // --- Игровой цикл ---
@@ -2821,7 +2840,8 @@
                         scene.remove(s.mesh);
                         disposeObject3D(s.mesh);
                         sugarCollected++;
-                        if (sugarCollected === 6 || sugarCollected === 7) {
+                        if (!sugarTripTriggered && (sugarCollected === 6 || sugarCollected === 7)) {
+                            sugarTripTriggered = true;
                             sugarTripTimer = sugarTripDuration;
                             sugarFallStartY = camera.position.y;
                             sugarFallStartRoll = camera.rotation.z;
